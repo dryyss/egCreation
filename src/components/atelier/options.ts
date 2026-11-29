@@ -1,0 +1,137 @@
+// Options de l'atelier de création, partagées entre le navigateur et le serveur.
+// Pas de "use client" ici : les server actions recalculent le résumé avec ces mêmes fonctions.
+import { z } from "zod";
+
+export const SEX_IDS = ["homme", "femme"] as const;
+export const SEXES: Record<(typeof SEX_IDS)[number], string> = { homme: "Homme", femme: "Femme" };
+
+export const BUILDS = ["Fine", "Standard", "Athlétique"] as const;
+
+export const SKINS = [
+  { label: "Carnation claire", color: "#F0D2B6" },
+  { label: "Carnation médium", color: "#D9A77C" },
+  { label: "Carnation mate", color: "#B07A4E" },
+  { label: "Carnation foncée", color: "#7A4A2B" },
+  { label: "Carnation très foncée", color: "#4A2C1A" },
+] as const;
+
+export const CUT_IDS = ["droit", "croise", "smoking", "blazer"] as const;
+export type CutId = (typeof CUT_IDS)[number];
+export const CUTS: Record<CutId, { label: string; short: string; desc: string }> = {
+  droit: { label: "Droit 2 boutons", short: "Droit", desc: "Le classique, pour tous les jours" },
+  croise: { label: "Croisé 6 boutons", short: "Croisé", desc: "L'allure italienne" },
+  smoking: { label: "Smoking", short: "Smoking", desc: "Cérémonie et soirée" },
+  blazer: { label: "Blazer", short: "Blazer", desc: "Veste seule, dépareillée" },
+};
+
+export const LAPEL_IDS = ["crante", "pointe", "chale"] as const;
+export type LapelId = (typeof LAPEL_IDS)[number];
+export const LAPELS: Record<LapelId, { label: string; desc: string }> = {
+  crante: { label: "Cranté", desc: "Sobre et polyvalent" },
+  pointe: { label: "En pointe", desc: "Élancé, plus habillé" },
+  chale: { label: "Châle", desc: "L'esprit smoking" },
+};
+
+export const BUTTON_IDS = ["corne", "nacre", "dore", "ton"] as const;
+export type ButtonId = (typeof BUTTON_IDS)[number];
+/** color null = « ton sur ton » : le bouton prend la couleur du tissu. */
+export const BUTTONS: Record<ButtonId, { label: string; color: string | null }> = {
+  corne: { label: "Corne noire", color: "#111318" },
+  nacre: { label: "Nacre", color: "#E9E6DF" },
+  dore: { label: "Métal doré", color: "#C9A24A" },
+  ton: { label: "Ton sur ton", color: null },
+};
+
+export const NECK_IDS = ["cravate", "noeud", "ouvert"] as const;
+export type NeckId = (typeof NECK_IDS)[number];
+export const NECKS: Record<NeckId, string> = {
+  cravate: "Cravate",
+  noeud: "Nœud papillon",
+  ouvert: "Col ouvert",
+};
+
+/** Doublures : l'état enregistre l'index dans cette liste (0 à 5). */
+export const LININGS = [
+  { label: "Bordeaux", color: "#7A1F2B" },
+  { label: "Bleu roi", color: "#2447A8" },
+  { label: "Or", color: "#C9A24A" },
+  { label: "Vert sapin", color: "#1F4D3A" },
+  { label: "Ivoire", color: "#E8E2D2" },
+  { label: "Noir", color: "#15171C" },
+] as const;
+
+/** État enregistré d'une création (champ `config` de la table Creation, en JSON). */
+export const configSchema = z.object({
+  sex: z.enum(SEX_IDS),
+  build: z.number().int().min(0).max(BUILDS.length - 1),
+  skin: z.number().int().min(0).max(SKINS.length - 1),
+  cut: z.enum(CUT_IDS),
+  fabricId: z.string().min(1).max(64),
+  lapel: z.enum(LAPEL_IDS),
+  satin: z.boolean(),
+  btn: z.enum(BUTTON_IDS),
+  lining: z.number().int().min(0).max(LININGS.length - 1),
+  neck: z.enum(NECK_IDS),
+  initials: z.string().regex(/^\p{Lu}{0,3}$/u),
+});
+export type Config = z.infer<typeof configSchema>;
+
+/** Ce que l'atelier a besoin de connaître d'un tissu (sous-ensemble du modèle Fabric). */
+export type AtelierFabric = {
+  id: string;
+  name: string;
+  color: string;
+  pattern: string;
+  family: string;
+  gamme: string;
+  formal: number;
+  light: number;
+  bold: number;
+};
+
+export const TITLE_MAX = 60;
+
+/** Garde au plus 3 lettres, en majuscules. */
+export function cleanInitials(value: string): string {
+  return Array.from(value.toUpperCase())
+    .filter((c) => /\p{Lu}/u.test(c))
+    .slice(0, 3)
+    .join("");
+}
+
+/** Le smoking a toujours un revers satin. */
+export function hasSatin(config: Pick<Config, "satin" | "cut">): boolean {
+  return config.satin || config.cut === "smoking";
+}
+
+/** Phrase lisible par le tailleur : coupe, tissu, revers, boutons, doublure, initiales. */
+export function summarize(config: Config, fabric: Pick<AtelierFabric, "name">): string {
+  return (
+    `${CUTS[config.cut].label}, ${fabric.name.toLowerCase()}, revers ${LAPELS[config.lapel].label.toLowerCase()}` +
+    (hasSatin(config) ? " satin" : "") +
+    `, boutons ${BUTTONS[config.btn].label.toLowerCase()}, doublure ${LININGS[config.lining].label.toLowerCase()}` +
+    (config.initials ? `, initiales ${config.initials}` : "")
+  );
+}
+
+/** Titre proposé par défaut, par exemple « Croisé laine bleu marine ». */
+export function defaultTitle(config: Config, fabric: Pick<AtelierFabric, "name">): string {
+  return `${CUTS[config.cut].short} ${fabric.name.toLowerCase()}`.slice(0, TITLE_MAX);
+}
+
+const clamp = (n: number) => Math.max(1, Math.min(5, n));
+
+/** Les trois jauges affichées sous le personnage, de 1 à 5. */
+export function stats(config: Config, fabric: Pick<AtelierFabric, "formal" | "light" | "bold">) {
+  return [
+    {
+      label: "Formalité",
+      value: clamp(fabric.formal + (config.cut === "smoking" ? 1 : 0) - (config.cut === "blazer" ? 1 : 0)),
+    },
+    { label: "Légèreté", value: clamp(fabric.light) },
+    {
+      label: "Audace",
+      value: clamp(fabric.bold + (config.lapel === "pointe" ? 1 : 0) - (config.cut === "droit" ? 1 : 0)),
+    },
+  ];
+}

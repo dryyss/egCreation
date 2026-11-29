@@ -1,0 +1,15 @@
+node_modules
+.next
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+# Photos brutes : celles de la cliente (personnes reconnaissables) et l'export du site actuel
+photos-cliente/
+photos-site/
+
+# Base locale
+prisma/*.db
+prisma/*.db-journal
+.vercel
+.claude/

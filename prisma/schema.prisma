@@ -1,0 +1,118 @@
+// SQLite n'a pas d'enum : les valeurs autorisées des champs "String" à choix
+// sont définies dans src/lib/constants.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id           String    @id @default(cuid())
+  firstName    String
+  lastName     String
+  email        String?
+  phone        String?
+  address      String?
+  notes        String?
+  // JSON : { [cléMesure]: nombre en cm }, clés dans MEASUREMENTS (constants.ts)
+  measurements String?
+  measuredAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  appointments Appointment[]
+  orders       Order[]
+  alterations  Alteration[]
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  startsAt    DateTime
+  durationMin Int      @default(30)
+  need        String // NEEDS
+  place       String // PLACES
+  address     String?
+  name        String
+  phone       String
+  email       String?
+  message     String?
+  // Résumé d'une création envoyée depuis l'atelier de création du site
+  creation    String?
+  status      String   @default("demande") // APPOINTMENT_STATUS
+  clientId    String?
+  client      Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  @@index([startsAt])
+}
+
+model Order {
+  id              String    @id @default(cuid())
+  clientId        String
+  client          Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  piece           String
+  fabricId        String?
+  fabric          Fabric?   @relation(fields: [fabricId], references: [id], onDelete: SetNull)
+  fabricLabel     String
+  details         String?
+  step            String    @default("mesures") // ORDER_STEPS
+  fittingAt       DateTime?
+  priceCents      Int?
+  depositCents    Int?
+  paidCents       Int       @default(0)
+  stripeSessionId String?   @unique
+  stripeUrl       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Alteration {
+  id         String    @id @default(cuid())
+  clientId   String?
+  client     Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  clientName String
+  phone      String?
+  garment    String
+  work       String
+  priceCents Int
+  dueAt      DateTime?
+  status     String    @default("a_faire") // ALTERATION_STATUS
+  paid       Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+}
+
+// Création composée par un client inscrit dans l'atelier de création du site.
+model Creation {
+  id        String    @id @default(cuid())
+  userSub   String // identifiant Auth0 du client (session.user.sub)
+  email     String
+  name      String
+  title     String
+  summary   String // phrase lisible : coupe, tissu, revers, boutons, doublure, initiales
+  config    String // JSON : état complet du configurateur, pour rouvrir la création
+  sentAt    DateTime? // renseigné quand le client l'envoie au tailleur
+  handledAt DateTime? // renseigné quand le tailleur l'a traitée (client rappelé)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userSub])
+}
+
+model Fabric {
+  id        String  @id @default(cuid())
+  name      String
+  color     String // hexadécimal
+  pattern   String // FABRIC_PATTERNS
+  family    String // FABRIC_FAMILIES
+  gamme     String
+  formal    Int     @default(3) // 1 à 5
+  light     Int     @default(3)
+  bold      Int     @default(3)
+  online    Boolean @default(true)
+  sortOrder Int     @default(0)
+  orders    Order[]
+}

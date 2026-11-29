@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/*
+  Charte E-G Création : esprit maison de couture.
+  Ivoire chaud, noir profond, bronze champagne en accent unique, filets fins, angles droits.
+  Titres en didone fine (Bodoni Moda) avec italiques, texte en grotesque légère (Hanken Grotesk).
+*/
+@theme {
+  --color-night: #0e0d0b; /* bandeaux, fond de l'atelier */
+  --color-ink: #171512; /* noir chaud : fonds sombres, texte */
+  --color-panel: #1f1c18; /* cartes sur fond sombre */
+  --color-line: #332f29; /* filets sur fond sombre */
+  --color-edge: #7a7469; /* bordure de bouton sur fond sombre */
+  --color-gold: #c2a36b; /* bronze champagne : accent, appels à l'action */
+  --color-navy: #24314a; /* bleu nuit : liens et statuts sur fond clair */
+  --color-silver: #cdc7ba; /* texte secondaire sur fond sombre */
+  --color-paper: #f7f3ec; /* ivoire : fond des pages claires */
+  --color-mist: #efe9de; /* sable : sections claires alternées */
+  --color-rule: #ddd5c6; /* filets sur fond clair */
+  --color-field: #a39b8c; /* bordure de champ */
+  --color-slate: #5e584e; /* texte secondaire sur fond clair */
+  --color-body: #45403a; /* paragraphes sur fond clair */
+
+  --font-serif: var(--font-display), "Didot", "Bodoni MT", Georgia, serif;
+  --font-sans: var(--font-text), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 2rem;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    color: var(--color-ink);
+    background: var(--color-paper);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  h1 em,
+  h2 em,
+  h3 em {
+    font-style: italic;
+    color: var(--color-gold);
+  }
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  /* Petite capitale espacée, au-dessus des titres */
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 1.75rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 200ms, color 200ms, border-color 200ms;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-gold {
+    background: var(--color-gold);
+    color: var(--color-ink);
+  }
+  .btn-gold:hover {
+    background: #d3b987;
+  }
+  .btn-ink {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-ink:hover {
+    background: #2c2822;
+  }
+  .btn-outline {
+    border: 1px solid var(--color-ink);
+    color: var(--color-ink);
+  }
+  .btn-outline:hover {
+    background: var(--color-ink);
+    color: #fff;
+  }
+  .btn-ghost {
+    border: 1px solid var(--color-edge);
+    color: #fff;
+  }
+  .btn-ghost:hover {
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+  }
+  .field {
+    height: 48px;
+    width: 100%;
+    border: 1px solid var(--color-field);
+    background: #fff;
+    padding: 0 0.875rem;
+    font: inherit;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-ink);
+  }
+  .field:focus {
+    border-color: var(--color-ink);
+  }
+  textarea.field {
+    height: auto;
+    padding: 0.75rem 0.875rem;
+  }
+  .link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-color: var(--color-gold);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+  }
+  .link:hover {
+    color: var(--color-navy);
+    text-decoration-color: currentColor;
+  }
+}

@@ -1,0 +1,331 @@
+import Image from "next/image";
+import Link from "next/link";
+import { Header } from "@/components/site/Header";
+import { Footer } from "@/components/site/Footer";
+import { ModelsGrid } from "@/components/site/ModelsGrid";
+import { BookingForm } from "@/components/site/BookingForm";
+import { HeroSlideshow } from "@/components/site/HeroSlideshow";
+import { db } from "@/lib/db";
+import { getCustomer } from "@/lib/auth0";
+import { fabricSwatchStyle } from "@/lib/constants";
+import { isoDay } from "@/lib/format";
+import { appBaseUrl } from "@/lib/stripe";
+import { models, reviews, site, tarifsRetouches, tarifsSurMesure } from "@/lib/site";
+
+const STEPS = [
+  {
+    when: "Premier rendez-vous, 30 minutes",
+    title: "On dessine votre costume",
+    text: "Tissu, forme du col, nombre de boutons, poches, doublure, initiales brodées à l'intérieur. La personnalisation est comprise, sans limite.",
+  },
+  {
+    when: "Pendant le même rendez-vous",
+    title: "La prise de mesures",
+    text: "17 points de mesure, à l'atelier ou à votre domicile. Tout est conservé dans votre fiche pour vos prochaines commandes.",
+  },
+  {
+    when: "Second rendez-vous, 15 minutes",
+    title: "L'essayage",
+    text: "Vous passez le costume, on décide ensemble des derniers ajustements. Ils sont faits à l'atelier, sans frais de retouche.",
+  },
+];
+
+const FIGURES = [
+  ["40 ans", "de métier, tailleur et retoucheur"],
+  ["17 mesures", "prises une fois, gardées dans votre fiche"],
+  ["2 rendez-vous", "30 minutes, puis 15 minutes d'essayage"],
+  ["0 €", "de frais pour les ajustements d'essayage"],
+];
+
+const ALSO = [
+  {
+    title: "Chemises",
+    text: "Sur mesure, dès 140 €. Col, poignets et tissu choisis avec vous, confectionnées par un chemisier français.",
+    href: "/#rdv",
+    cta: "Prendre rendez-vous",
+  },
+  {
+    title: "Chaussures",
+    text: "La maison chausse aussi ses clients, pour accorder les souliers au costume. Parlez-en à Eric lors de votre rendez-vous.",
+    href: "/#rdv",
+    cta: "En parler à l'atelier",
+  },
+  {
+    title: "Retouches",
+    text: "Ourlets, reprises, doublures, robes de soirée. Un atelier complet sur place, pour vos vêtements comme pour les nôtres.",
+    href: "/retouches",
+    cta: "Voir les tarifs",
+  },
+  {
+    title: "À domicile",
+    text: "Eric se déplace chez vous ou à votre bureau, avec ses tissus, pour la prise de mesures comme pour l'essayage.",
+    href: "/#rdv",
+    cta: "Demander un déplacement",
+  },
+];
+
+const GALLERY = [
+  { src: "/images/univers/femme-vert-escalier.jpg", alt: "Femme en tailleur vert sombre dans un escalier en colimaçon" },
+  { src: "/images/univers/smoking-assis.jpg", alt: "Homme en smoking bleu nuit, nœud papillon rouge" },
+  { src: "/images/univers/tailleur-rouge-piano.jpg", alt: "Femme en tailleur rouge appuyée sur un piano" },
+  { src: "/images/univers/femme-bordeaux-bar.jpg", alt: "Femme en costume bordeaux accoudée à un bar" },
+];
+
+type Search = { creation?: string; modele?: string };
+
+export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
+  const params = await searchParams;
+  const fabrics = await db.fabric.findMany({ where: { online: true }, orderBy: { sortOrder: "asc" }, take: 12 });
+
+  let creation: { id: string; summary: string } | undefined;
+  if (params.creation) {
+    const customer = await getCustomer();
+    const found = customer && (await db.creation.findFirst({ where: { id: params.creation, userSub: customer.sub } }));
+    if (found) creation = { id: found.id, summary: found.summary };
+  }
+  const model = models.find((m) => m.slug === params.modele)?.name;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "ClothingStore",
+    name: site.name,
+    description: "Tailleur et retoucheur : costumes, smokings et chemises sur mesure pour hommes et femmes.",
+    url: appBaseUrl(),
+    telephone: "+33698291858",
+    email: site.email,
+    image: `${appBaseUrl()}/images/univers/marie-costume-rouille.jpg`,
+    address: { "@type": "PostalAddress", streetAddress: site.street, postalCode: site.postalCode, addressLocality: site.city, addressCountry: "FR" },
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "08:00",
+      closes: "19:00",
+    },
+    sameAs: [site.instagram, site.facebook],
+  };
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <Header />
+      <main>
+        {/* Ouverture */}
+        <section className="bg-ink text-white">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 pt-10 pb-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:pt-16 lg:pb-24 xl:gap-20">
+            <div className="flex flex-col gap-7">
+              <p className="eyebrow text-gold">Tailleur et retoucheur depuis 40 ans</p>
+              <h1 className="text-[40px] leading-[1.08] sm:text-6xl lg:text-[56px] xl:text-[72px]">
+                Votre costume sur mesure, <em>à l'atelier</em> ou chez vous.
+              </h1>
+              <p className="max-w-[520px] text-lg leading-relaxed text-silver">
+                Costumes, smokings et chemises pour hommes et femmes. Deux rendez-vous suffisent : la prise de mesures,
+                puis l'essayage.
+              </p>
+              <div className="flex flex-wrap gap-3 pt-2 max-sm:flex-col">
+                <Link href="#rdv" className="btn btn-gold min-h-14 px-6">Réserver ma prise de mesures</Link>
+                <Link href="/conseil" className="btn btn-ghost min-h-14 px-6">Trouver mon costume</Link>
+              </div>
+            </div>
+            <HeroSlideshow />
+          </div>
+        </section>
+
+        {/* Chiffres */}
+        <section aria-label="L'atelier en quelques chiffres" className="border-b border-rule">
+          <dl className="mx-auto grid max-w-[1200px] grid-cols-2 gap-x-5 gap-y-8 px-6 py-12 sm:gap-x-8 lg:grid-cols-4">
+            {FIGURES.map(([n, label]) => (
+              <div key={n} className="flex flex-col-reverse justify-end gap-1 border-l border-gold pl-4 sm:pl-5">
+                <dt className="text-[15px] text-slate">{label}</dt>
+                <dd className="font-serif text-[26px] leading-tight sm:text-4xl sm:whitespace-nowrap">{n}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Le sur-mesure */}
+        <section id="sur-mesure" className="mx-auto flex max-w-[1200px] flex-col gap-14 px-6 py-16 sm:py-24 lg:py-32">
+          <div className="flex max-w-[680px] flex-col gap-4">
+            <p className="eyebrow text-slate">Le sur-mesure</p>
+            <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+              Comment se passe la création de <em>votre</em> costume
+            </h2>
+          </div>
+          <ol className="grid gap-x-10 gap-y-12 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex flex-col gap-3 border-t border-ink pt-6">
+                <span aria-hidden="true" className="font-serif text-5xl text-gold italic">{i + 1}</span>
+                <p className="eyebrow text-slate">{s.when}</p>
+                <h3 className="text-[28px] leading-tight">{s.title}</h3>
+                <p className="text-[17px] leading-relaxed text-body">{s.text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="max-w-[680px] text-[17px] leading-relaxed text-body">
+            Le prix dépend uniquement du tissu choisi : laine Super 120, 150 ou 180, lin, tissus de grandes maisons.
+            Toutes les étapes de fabrication sont suivies par l'atelier, de la prise de mesures à la livraison.
+          </p>
+        </section>
+
+        {/* Conseil et atelier de création */}
+        <section className="bg-ink text-white">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-6 py-24 lg:grid-cols-2 lg:gap-20 lg:py-32">
+            <div className="flex flex-col gap-10">
+              <div className="flex flex-col gap-4">
+                <p className="eyebrow text-gold">Avant le rendez-vous</p>
+                <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+                  Tout un mur de tissus. <em>À vous de composer.</em>
+                </h2>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-line pt-6">
+                <h3 className="text-2xl">Le questionnaire conseil</h3>
+                <p className="text-[17px] leading-relaxed text-silver">
+                  Vingt questions sur l'occasion, votre activité et vos goûts. Vous repartez avec une proposition de
+                  coupe, de tissus et de finitions, qu'Eric affine avec vous.
+                </p>
+                <Link href="/conseil" className="btn btn-gold mt-2 self-start">Répondre au questionnaire</Link>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-line pt-6">
+                <h3 className="text-2xl">L'atelier de création</h3>
+                <p className="text-[17px] leading-relaxed text-silver">
+                  Choisissez la coupe, le tissu, le revers, les boutons et la doublure, pièce par pièce, et voyez votre
+                  costume prendre forme. Vos créations sont gardées dans votre espace.
+                </p>
+                <Link href="/atelier" className="btn btn-ghost mt-2 self-start">Ouvrir l'atelier</Link>
+              </div>
+            </div>
+            <div aria-hidden="true" className="grid grid-cols-4 gap-2.5">
+              {fabrics.map((f) => (
+                <div key={f.id} className="aspect-square" style={fabricSwatchStyle(f.color, f.pattern)} />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Modèles */}
+        <section id="modeles" className="bg-mist">
+          <div className="mx-auto max-w-[1200px] px-6 py-16 sm:py-24 lg:py-32">
+            <ModelsGrid />
+          </div>
+        </section>
+
+        {/* Univers */}
+        <section className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-16 sm:py-24 lg:py-32">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="flex max-w-[620px] flex-col gap-4">
+              <p className="eyebrow text-slate">Pour elle, pour lui, pour le grand jour</p>
+              <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+                Des pièces faites pour <em>être portées</em>
+              </h2>
+            </div>
+            <Link href="/mariage" className="link py-2 text-[17px]">Préparer une tenue de mariage</Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {GALLERY.map((g, i) => (
+              <li key={g.src} className={`relative aspect-[3/4] ${i % 2 ? "lg:mt-10" : ""}`}>
+                <Image src={g.src} alt={g.alt} fill sizes="(min-width: 1024px) 290px, 50vw" className="object-cover" />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* La maison fait aussi */}
+        <section className="border-y border-rule bg-white">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-24">
+            <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+              La maison fait <em>aussi</em>
+            </h2>
+            <ul className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+              {ALSO.map((a) => (
+                <li key={a.title} className="flex flex-col gap-3 border-t border-ink pt-6">
+                  <h3 className="text-[26px]">{a.title}</h3>
+                  <p className="text-[16px] leading-relaxed text-body">{a.text}</p>
+                  <Link href={a.href} className="link mt-auto self-start py-2">{a.cta}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Tarifs */}
+        <section id="tarifs" className="mx-auto grid max-w-[1200px] gap-16 px-6 py-24 lg:grid-cols-2 lg:py-32">
+          <div className="flex flex-col gap-6">
+            <h2 className="text-4xl leading-[1.1]">Tarifs sur-mesure</h2>
+            <dl className="text-[17px]">
+              {tarifsSurMesure.map((t) => (
+                <div key={t.label} className="flex justify-between gap-4 border-b border-rule py-4">
+                  <dt>{t.label}</dt>
+                  <dd className="font-medium whitespace-nowrap">{t.price}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-[15px] text-slate">Le prix varie selon le tissu. Personnalisation et ajustements d'essayage compris.</p>
+          </div>
+          <div className="flex flex-col gap-6">
+            <h2 className="text-4xl leading-[1.1]">Atelier de retouches</h2>
+            <dl className="text-[17px]">
+              {tarifsRetouches[0].rows.slice(0, 6).map((t) => (
+                <div key={t.label} className="flex justify-between gap-4 border-b border-rule py-4">
+                  <dt>{t.label}</dt>
+                  <dd className="font-medium whitespace-nowrap">{t.price}</dd>
+                </div>
+              ))}
+            </dl>
+            <Link href="/retouches" className="link self-start py-2">Voir toute la grille des retouches</Link>
+          </div>
+        </section>
+
+        {/* Avis */}
+        <section id="avis" className="bg-ink text-white">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-12 px-6 py-16 sm:py-24 lg:py-32">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+                Ce que disent <em>les clients</em>
+              </h2>
+              <p className="eyebrow text-gold">Avis publiés sur Google</p>
+            </div>
+            <ul className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((r) => (
+                <li key={r.author}>
+                  <figure className="flex h-full flex-col gap-4 border-t border-line pt-6">
+                    <p className="eyebrow text-gold">{r.tag}</p>
+                    <blockquote className="font-serif text-[21px] leading-snug italic">« {r.text} »</blockquote>
+                    <figcaption className="mt-auto text-[15px] text-silver">{r.author}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Rendez-vous */}
+        <section id="rdv" className="mx-auto grid max-w-[1200px] gap-14 px-6 py-24 lg:grid-cols-[0.8fr_1.2fr] lg:py-32">
+          <div className="flex flex-col gap-6">
+            <p className="eyebrow text-slate">À l'atelier ou chez vous</p>
+            <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+              Prendre <em>rendez-vous</em>
+            </h2>
+            <p className="text-lg leading-relaxed text-body">
+              Choisissez un créneau, à l'atelier ou chez vous. Eric vous rappelle pour confirmer le rendez-vous.
+            </p>
+            <address className="border-t border-rule pt-6 text-[17px] leading-loose text-body not-italic">
+              {site.street}, {site.postalCode} {site.city}
+              <br />
+              {site.hours}
+              <br />
+              <a href={site.phoneHref} className="link">{site.phone}</a>
+              <br />
+              <a href={`mailto:${site.email}`} className="link">{site.email}</a>
+            </address>
+          </div>
+          <BookingForm
+            minDay={isoDay(new Date(Date.now() + 86_400_000))}
+            maxDay={isoDay(new Date(Date.now() + 90 * 86_400_000))}
+            creation={creation}
+            model={model}
+          />
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
+}
