@@ -41,7 +41,12 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-x-10 gap-y-2 px-6 py-5 text-sm">
-          <span>© {new Date().getFullYear()} {site.name}</span>
+          <span>
+            © {new Date().getFullYear()} {site.name}. Propulsé par{" "}
+            <a href="https://magar-developpement.fr" rel="noopener" className="text-gold hover:text-white">
+              Magar Développement
+            </a>
+          </span>
           <span className="flex flex-wrap gap-x-6 gap-y-1">
             <Link href="/mentions-legales" className="hover:text-white">Mentions légales</Link>
             <Link href="/cgv" className="hover:text-white">Conditions de vente</Link>
