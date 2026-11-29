@@ -1,13 +1,14 @@
-// SQLite n'a pas d'enum : les valeurs autorisées des champs "String" à choix
-// sont définies dans src/lib/constants.ts.
+// Les valeurs autorisées des champs "String" à choix sont définies dans src/lib/constants.ts.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Connexion directe (sans pooler), utilisée par les commandes Prisma
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 model Client {

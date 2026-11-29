@@ -3,14 +3,15 @@
 Refonte du site egcreation.fr (tailleur et retoucheur, Paris 8e) : site public, questionnaire conseil,
 atelier de création, prise de rendez-vous, outil de gestion de l'atelier, acomptes en ligne.
 
-Next.js 15 (App Router), TypeScript, Tailwind v4, Prisma (SQLite en local), Auth0, Stripe.
+Next.js 15 (App Router), TypeScript, Tailwind v4, Prisma + PostgreSQL (Neon), Auth0, Stripe. Hébergé sur Vercel.
 
 ## Démarrer
 
 ```bash
 npm install
 cp .env.example .env     # le mode démonstration suffit pour commencer
-npm run db:push          # crée la base locale
+vercel env pull          # écrit la connexion à la base Neon dans .env.local
+npm run db:push          # crée les tables
 npm run db:seed          # tissus + clients, rendez-vous et commandes fictifs
 npm run dev              # http://localhost:3000
 ```
@@ -49,7 +50,8 @@ Tout est dans `.env` (voir `.env.example`).
 
 ## Avant la mise en production
 
-- Passer la base en PostgreSQL (`provider` dans `prisma/schema.prisma`).
+- Le local et Vercel partagent la même base Neon : prévoir une base séparée pour la production.
+- Retirer `DEMO_MODE` sur Vercel dès qu'Auth0 est branché.
 - Compléter les passages surlignés des pages `/mentions-legales`, `/cgv`, `/confidentialite`, et faire relire
   les CGV.
 - Confirmer avec le client les points marqués « À CONFIRMER » dans `src/lib/site.ts`.

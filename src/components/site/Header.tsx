@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 const NAV = [
   { href: "/#sur-mesure", label: "Sur-mesure" },
   { href: "/#modeles", label: "Modèles" },
-  { href: "/conseil", label: "Conseil" },
+  { href: "/conseil", label: "Trouver mon costume", featured: true },
   { href: "/mariage", label: "Mariage" },
   { href: "/retouches", label: "Retouches" },
 ];
@@ -46,7 +46,7 @@ export function Header() {
           <ul className="flex gap-6 whitespace-nowrap sm:gap-7">
             {NAV.map((n) => (
               <li key={n.href}>
-                <Link href={n.href} className="block py-3 hover:text-gold">
+                <Link href={n.href} className={`block py-3 hover:text-gold ${"featured" in n ? "text-gold" : ""}`}>
                   {n.label}
                 </Link>
               </li>

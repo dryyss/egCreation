@@ -121,10 +121,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 Costumes, smokings et chemises pour hommes et femmes. Deux rendez-vous suffisent : la prise de mesures,
                 puis l'essayage.
               </p>
-              <div className="flex flex-wrap gap-3 pt-2 max-sm:flex-col">
+              <div className="flex pt-2 max-sm:flex-col">
                 <Link href="#rdv" className="btn btn-gold min-h-14 px-6">Réserver ma prise de mesures</Link>
-                <Link href="/conseil" className="btn btn-ghost min-h-14 px-6">Trouver mon costume</Link>
               </div>
+              <Link
+                href="/conseil"
+                className="group mt-4 flex max-w-[560px] items-center gap-5 border border-gold bg-gold/10 p-5 transition-colors hover:bg-gold/20 sm:p-6"
+              >
+                <span className="flex flex-col gap-2">
+                  <span className="eyebrow text-gold">Nouveau : le conseiller en ligne</span>
+                  <span className="font-serif text-2xl leading-tight sm:text-[28px]">Quel costume est fait pour vous ?</span>
+                  <span className="text-[15px] leading-relaxed text-silver">
+                    20 questions sur l'occasion, votre activité et vos goûts. Vous repartez avec une coupe, trois
+                    tissus et des finitions.
+                  </span>
+                  <span className="mt-1 text-[13px] font-medium tracking-[0.16em] text-gold uppercase">Trouver mon costume</span>
+                </span>
+                <span aria-hidden="true" className="font-serif text-4xl text-gold transition-transform group-hover:translate-x-1 motion-reduce:transition-none">
+                  →
+                </span>
+              </Link>
             </div>
             <HeroSlideshow />
           </div>

@@ -7,6 +7,9 @@ import { shortDate } from "@/lib/format";
 import { AtelierHeader } from "@/components/atelier/AtelierHeader";
 import { DeleteCreationButton } from "@/components/atelier/DeleteCreationButton";
 
+// Page personnelle : jamais prérendue ni mise en cache.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Mes créations",
   description: "Retrouvez les costumes composés dans l'atelier de création, rouvrez-les ou réservez leur essayage.",
