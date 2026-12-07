@@ -101,7 +101,7 @@ export async function setFabricsOnline(_prev: FormState, formData: FormData): Pr
   const { count } = await db.fabric.updateMany({
     where: {
       online: !online,
-      bookId: f.livre || undefined,
+      bookId: f.livre === "hors-livre" ? null : f.livre || undefined,
       gamme: f.gamme || undefined,
       colorName: f.couleur || undefined,
       pattern: f.motif || undefined,

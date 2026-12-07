@@ -77,9 +77,34 @@ type Search = { creation?: string; modele?: string };
 
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
-  const fabrics = await db.fabric.findMany({ where: { online: true }, orderBy: { sortOrder: "asc" }, take: 16 });
+  // Mur de tissus : 16 échantillons pris à intervalles réguliers dans tout le catalogue en ligne,
+  // pour montrer sa variété plutôt que les seize premiers d'un même livre.
+  const allFabrics = await db.fabric.findMany({
+    where: { online: true },
+    orderBy: { sortOrder: "asc" },
+    select: { id: true, color: true, pattern: true, image: true },
+  });
+  // Chaque couleur est propre à son tissu : on choisit donc de proche en proche le tissu le plus
+  // éloigné, en teinte et en motif, de ceux déjà retenus. Le mur mêle ainsi bleus, gris, bruns,
+  // teintes vives, unis, rayures et carreaux. Les tissus photographiés passent d'abord.
+  const rgb = (hex: string) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) || 0);
+  const gap = (a: (typeof allFabrics)[number], b: (typeof allFabrics)[number]) => {
+    const [x, y] = [rgb(a.color), rgb(b.color)];
+    return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) + (a.pattern === b.pattern ? 0 : 60);
+  };
+  const pool = allFabrics.some((f) => f.image) ? allFabrics.filter((f) => f.image) : allFabrics;
+  const fabrics = pool.slice(0, 1);
+  while (fabrics.length < Math.min(16, pool.length)) {
+    let best = pool[0];
+    let bestGap = -1;
+    for (const f of pool) {
+      const g = Math.min(...fabrics.map((chosen) => gap(f, chosen)));
+      if (g > bestGap) [best, bestGap] = [f, g];
+    }
+    fabrics.push(best);
+  }
   const reviews = await getReviews();
-  const fabricCount = await db.fabric.count({ where: { online: true } });
+  const fabricCount = allFabrics.length;
 
   let creation: { id: string; summary: string } | undefined;
   if (params.creation) {

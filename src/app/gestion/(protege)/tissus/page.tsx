@@ -26,7 +26,7 @@ export default async function FabricsPage({ searchParams }: { searchParams: Prom
     db.fabric.count({ where: { online: true } }),
     db.fabric.findMany({
       where: {
-        bookId: filter.livre || undefined,
+        bookId: filter.livre === "hors-livre" ? null : filter.livre || undefined,
         gamme: filter.gamme || undefined,
         colorName: filter.couleur || undefined,
         pattern: filter.motif || undefined,
@@ -40,7 +40,7 @@ export default async function FabricsPage({ searchParams }: { searchParams: Prom
   const filtered = Boolean(filter.livre || filter.gamme || filter.couleur || filter.motif || etat);
 
   const selects: { name: keyof Search; label: string; all: string; options: [string, string][] }[] = [
-    { name: "livre", label: "Livre", all: "Tous les livres", options: books.map((b) => [b.id, `${b.name}, ${b.gamme}`]) },
+    { name: "livre", label: "Livre", all: "Tous les livres", options: [...books.map((b): [string, string] => [b.id, `${b.name}, ${b.gamme}`]), ["hors-livre", "Hors livre"]] },
     { name: "gamme", label: "Gamme", all: "Toutes les gammes", options: gammes.map((g) => [g.gamme, g.gamme]) },
     { name: "couleur", label: "Couleur", all: "Toutes les couleurs", options: FABRIC_COLORS.map((c) => [c, c]) },
     { name: "motif", label: "Motif", all: "Tous les motifs", options: Object.entries(FABRIC_PATTERNS) },
@@ -94,6 +94,11 @@ export default async function FabricsPage({ searchParams }: { searchParams: Prom
           {hidden > 0 && etat !== "en-ligne" ? (
             <ActionButton action={setFabricsOnline} fields={{ ...filter, online: "true" }} variant="ink">
               Mettre en ligne {hidden > 1 ? `ces ${hidden} tissus` : "ce tissu"}
+            </ActionButton>
+          ) : null}
+          {filtered && fabrics.length > hidden && etat !== "masques" ? (
+            <ActionButton action={setFabricsOnline} fields={{ ...filter, online: "false" }}>
+              Masquer {fabrics.length - hidden > 1 ? `ces ${fabrics.length - hidden} tissus` : "ce tissu"}
             </ActionButton>
           ) : null}
         </div>
