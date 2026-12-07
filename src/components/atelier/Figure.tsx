@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { BUTTONS, LININGS, SKINS, hasSatin, type AtelierFabric, type Config } from "./options";
+import { patternKind } from "@/lib/constants";
+import { BUTTONS, LININGS, SKINS, hasSatin, type AtelierFabric, type AtelierStyle, type Config } from "./options";
 
 const BODY = "86,338 214,338 208,582 160,582 150,410 140,582 92,582";
 const SLEEVE_L = "88,142 60,162 50,336 78,340";
@@ -21,27 +22,105 @@ const BUTTON_POINTS: Record<Config["cut"], [number, number][]> = {
   croise: [[134, 262], [166, 262], [134, 290], [166, 290], [134, 318], [166, 318]],
 };
 
-export function Figure({ config, fabric, className }: { config: Config; fabric: AtelierFabric; className?: string }) {
+/** Côté d'un carreau de photo de tissu, en unités du dessin (le personnage fait 300 de large). */
+const TILE = 56;
+
+/** Largeur de revers qui correspond au dessin de base, en centimètres. */
+const BASE_WIDTH = 8.9;
+
+/**
+ * Élargit ou affine un revers : son bord intérieur (le long de la chemise) ne bouge pas, les autres points
+ * s'en écartent en proportion de la largeur réelle du style.
+ */
+function widen(points: string, side: -1 | 1, k: number): string {
+  return points
+    .split(" ")
+    .map((pair) => {
+      const [x, y] = pair.split(",").map(Number);
+      const inner = 150 + side * (30 - (y - 126) * 0.25);
+      return `${(inner + (x - inner) * k).toFixed(1)},${y}`;
+    })
+    .join(" ");
+}
+
+/** Gilet du trois-pièces, visible dans l'ouverture de la veste : encolure en V ou en U, boutons droits ou croisés. */
+function Vest({ shape, fill, button }: { shape: string; fill: string; button: string }) {
+  const [closing, neck, count] = shape.split("-");
+  const rows = closing === "croise" ? Math.min(3, Math.ceil(Number(count) / 2)) : Math.min(3, Number(count));
+  return (
+    <g>
+      <path
+        d={neck === "u" ? "M129 162 Q131 214 150 214 Q169 214 171 162 L150 246 Z" : "M129 162 L150 210 L171 162 L150 246 Z"}
+        style={{ fill, stroke: "#000", strokeOpacity: 0.45, strokeWidth: 1 }}
+      />
+      {Array.from({ length: rows }, (_, i) => 219 + i * 7).map((y) =>
+        (closing === "croise" ? [147, 153] : [150]).map((x) => (
+          <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" fill={button} stroke="#000" strokeOpacity="0.4" strokeWidth="0.5" />
+        )),
+      )}
+    </g>
+  );
+}
+
+export function Figure({
+  config,
+  fabric,
+  lapel: lapelStyle,
+  vest,
+  className,
+}: {
+  config: Config;
+  fabric: AtelierFabric;
+  /** Revers et gilet de la collection ; sans eux, le dessin suit `config.lapel` et reste en deux pièces. */
+  lapel?: AtelierStyle | null;
+  vest?: AtelierStyle | null;
+  className?: string;
+}) {
   // Identifiants de motifs uniques, débarrassés des caractères qui gêneraient url(#…).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const patterned = fabric.pattern === "raye" || fabric.pattern === "carreaux" || fabric.pattern === "brocart";
-  const patternFill = patterned ? `url(#${uid}-${fabric.pattern})` : "none";
+  // Avec une photo, le costume est rempli par la photo elle-même ; sinon par la couleur, plus un motif dessiné.
+  const photo = fabric.image;
+  const kind = patternKind(fabric.pattern);
+  const patternFill = !photo && kind !== "uni" ? `url(#${uid}-${kind})` : "none";
+  const clothFill = photo ? `url(#${uid}-photo)` : fabric.color;
 
   const skin = SKINS[config.skin].color;
   const lining = LININGS[config.lining].color;
   const scale = [0.9, 1, 1.1][config.build] * (config.sex === "femme" ? 0.92 : 1);
-  const cloth = { fill: fabric.color, stroke: "#000", strokeOpacity: 0.25 };
+  const cloth = { fill: clothFill, stroke: "#000", strokeOpacity: 0.25 };
   const lapel = {
-    fill: hasSatin(config) ? "#0B0D12" : fabric.color,
+    fill: hasSatin(config) ? "#0B0D12" : clothFill,
     stroke: "#000",
     strokeOpacity: 0.45,
     strokeWidth: 1.2,
   };
-  const [lapelL, lapelR] = LAPEL_POINTS[config.lapel];
+  const shape = lapelStyle && lapelStyle.shape in LAPEL_POINTS ? (lapelStyle.shape as Config["lapel"]) : config.lapel;
+  // Sans largeur connue, un revers dit « large » est dessiné un quart plus large.
+  const k = lapelStyle?.widthCm
+    ? Math.max(0.6, Math.min(1.45, lapelStyle.widthCm / BASE_WIDTH))
+    : lapelStyle && /large/i.test(lapelStyle.name)
+      ? 1.25
+      : 1;
+  const lapelL = widen(LAPEL_POINTS[shape][0], -1, k);
+  const lapelR = widen(LAPEL_POINTS[shape][1], 1, k);
 
   return (
     <svg viewBox="0 0 300 620" role="img" aria-label="Aperçu du personnage et de son costume" className={className}>
       <defs>
+        {photo && (
+          // Pavage miroir : chaque carreau est retourné par rapport à son voisin, les raccords ne se voient pas.
+          <pattern id={`${uid}-photo`} width={TILE * 2} height={TILE * 2} patternUnits="userSpaceOnUse">
+            <rect width={TILE * 2} height={TILE * 2} fill={fabric.color} />
+            {[
+              undefined,
+              `translate(${TILE * 2} 0) scale(-1 1)`,
+              `translate(0 ${TILE * 2}) scale(1 -1)`,
+              `translate(${TILE * 2} ${TILE * 2}) scale(-1 -1)`,
+            ].map((transform, i) => (
+              <image key={i} href={photo} width={TILE} height={TILE} transform={transform} preserveAspectRatio="none" />
+            ))}
+          </pattern>
+        )}
         <pattern id={`${uid}-raye`} width="9" height="9" patternUnits="userSpaceOnUse">
           <rect width="1.4" height="9" fill="#ffffff" opacity="0.32" />
         </pattern>
@@ -68,6 +147,7 @@ export function Figure({ config, fabric, className }: { config: Config; fabric: 
         <polygon points="118,128 182,128 168,250 132,250" fill="#F4F5F7" />
         {config.neck === "cravate" && <polygon points="144,134 156,134 161,216 150,236 139,216" fill={lining} />}
         {config.neck === "noeud" && <polygon points="130,128 150,138 170,128 170,150 150,140 130,150" fill="#0B0D12" />}
+        {vest && <Vest shape={vest.shape} fill={clothFill} button={BUTTONS[config.btn].color ?? fabric.color} />}
         <polygon points={SLEEVE_L} style={cloth} />
         <polygon points={SLEEVE_R} style={cloth} />
         <polygon points={SLEEVE_L} fill={patternFill} />

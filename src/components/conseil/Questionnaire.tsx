@@ -53,7 +53,7 @@ export function Questionnaire({ fabrics }: { fabrics: FabricLite[] }) {
             <ol className="flex flex-col">
               {proposal.fabrics.map((f, i) => (
                 <li key={f.id} className="flex items-center gap-5 border-t border-line py-5">
-                  <span aria-hidden="true" className="size-20 shrink-0 border border-line" style={fabricSwatchStyle(f.color, f.pattern)} />
+                  <span aria-hidden="true" className="size-20 shrink-0 border border-line" style={fabricSwatchStyle(f.color, f.pattern, f.image)} />
                   <div className="flex flex-col gap-1">
                     <p className="eyebrow text-gold">{i === 0 ? "Notre premier choix" : `Alternative ${i}`}</p>
                     <p className="font-serif text-2xl">{f.name}</p>

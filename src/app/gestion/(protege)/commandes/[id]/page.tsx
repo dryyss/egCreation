@@ -7,7 +7,7 @@ import { FittingForm, PaymentForm } from "@/components/gestion/OrderForms";
 import { Card, CardLink, Chip, PageHeader, Pill } from "@/components/gestion/ui";
 import { capitalize, fittingLabel, isoTime, labelOf, ORDER_TONE, paymentLabel, remaining } from "@/components/gestion/util";
 import { requireAdmin } from "@/lib/auth0";
-import { fabricSwatchStyle, ORDER_STEPS } from "@/lib/constants";
+import { fabricSwatchStyle, MEASUREMENTS, ORDER_STEPS } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { euros, isoDay, shortDate } from "@/lib/format";
 
@@ -24,11 +24,37 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
+/** « Encolure 40 », « Poitrine 102 »… dans l'ordre de la fiche de mesures. */
+function measurementLines(json: string | null): string[] {
+  let raw: Record<string, unknown> = {};
+  try {
+    raw = json ? JSON.parse(json) : {};
+  } catch {
+    // fiche de mesures illisible : on fait comme si elle était vide
+  }
+  return Object.entries(MEASUREMENTS)
+    .filter(([key]) => typeof raw[key] === "number")
+    .map(([key, label]) => `${label} ${String(raw[key]).replace(".", ",")}`);
+}
+
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const order = await db.order.findUnique({ where: { id }, include: { client: true, fabric: true } });
+  const order = await db.order.findUnique({ where: { id }, include: { client: true, fabric: true, lapelStyle: true, vestStyle: true },
+  });
   if (!order) notFound();
+
+  // Texte prêt à envoyer au fournisseur : références du tissu et des styles, puis les mesures du client.
+  const supplier = [
+    ["Tissu", order.fabric?.reference],
+    ["Revers", order.lapelStyle?.reference],
+    ["Gilet", order.vestStyle?.reference],
+  ].filter((line): line is [string, string] => Boolean(line[1]));
+  const measures = measurementLines(order.client.measurements);
+  const supplierText = [
+    ...supplier.map(([label, reference]) => `${label} ${reference}`),
+    `Mesures : ${measures.length ? measures.join(", ") : "à prendre"}`,
+  ].join(" | ");
 
   const next = STEPS[STEPS.indexOf(order.step) + 1];
   const rest = remaining(order);
@@ -47,7 +73,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
         <Card title="La commande" aside={<CardLink href={`/gestion/clients/${order.clientId}`}>Fiche et mesures</CardLink>}>
           <dl>
             <Line label="Tissu">
-              {order.fabric ? <Chip style={fabricSwatchStyle(order.fabric.color, order.fabric.pattern)} /> : null}
+              {order.fabric ? <Chip style={fabricSwatchStyle(order.fabric.color, order.fabric.pattern, order.fabric.image)} /> : null}
               {order.fabricLabel}
             </Line>
             <Line label="Étape">
@@ -91,6 +117,27 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           )}
         </Card>
       </div>
+
+      <Card title="Pour le fournisseur">
+        <p className="text-[15px] text-slate">
+          Ces références ne sont visibles que dans l&apos;outil de gestion. Le client, lui, ne voit que le nom du tissu
+          et des styles.
+        </p>
+        {supplier.length === 0 ? (
+          <p className="text-slate">Le tissu de cette commande n&apos;a pas de référence fournisseur.</p>
+        ) : (
+          <dl>
+            {supplier.map(([label, reference]) => (
+              <Line key={label} label={label}>
+                <strong>{reference}</strong>
+                {label === "Tissu" ? `, ${order.fabricLabel}` : `, ${(label === "Revers" ? order.lapelStyle : order.vestStyle)?.name}`}
+              </Line>
+            ))}
+          </dl>
+        )}
+        <p className="w-full border border-rule bg-paper px-3 py-2 text-sm break-words select-all">{supplierText}</p>
+        <CopyButton text={supplierText} label="Copier pour le fournisseur" done="Texte copié." />
+      </Card>
 
       <Card title="Acompte en ligne">
         <p className="max-w-3xl text-[15px] text-body">

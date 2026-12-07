@@ -44,6 +44,8 @@ model Appointment {
   // Résumé d'une création envoyée depuis l'atelier de création du site
   creation    String?
   status      String   @default("demande") // APPOINTMENT_STATUS
+  // Rappel de la veille déjà envoyé (voir /api/cron/rappels)
+  reminderAt  DateTime?
   clientId    String?
   client      Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
@@ -59,6 +61,10 @@ model Order {
   fabricId        String?
   fabric          Fabric?   @relation(fields: [fabricId], references: [id], onDelete: SetNull)
   fabricLabel     String
+  lapelStyleId    String?
+  lapelStyle      Style?    @relation("lapel", fields: [lapelStyleId], references: [id], onDelete: SetNull)
+  vestStyleId     String?
+  vestStyle       Style?    @relation("vest", fields: [vestStyleId], references: [id], onDelete: SetNull)
   details         String?
   step            String    @default("mesures") // ORDER_STEPS
   fittingAt       DateTime?
@@ -103,17 +109,59 @@ model Creation {
   @@index([userSub])
 }
 
-model Fabric {
-  id        String  @id @default(cuid())
-  name      String
-  color     String // hexadécimal
-  pattern   String // FABRIC_PATTERNS
-  family    String // FABRIC_FAMILIES
+// Liasse du fournisseur : « Livre 1 », en Super 180.
+model Book {
+  id        String   @id @default(cuid())
+  name      String   @unique
   gamme     String
-  formal    Int     @default(3) // 1 à 5
-  light     Int     @default(3)
-  bold      Int     @default(3)
-  online    Boolean @default(true)
-  sortOrder Int     @default(0)
-  orders    Order[]
+  sortOrder Int      @default(0)
+  fabrics   Fabric[]
+}
+
+model Fabric {
+  id             String  @id @default(cuid())
+  // Référence fournisseur ("180-D2014"). Réservée à l'outil de gestion : jamais envoyée au site public,
+  // ni dans une page, ni dans une URL, ni dans un nom de fichier.
+  reference      String? @unique
+  // Identifiant public, tiré du nom ; nomme aussi le fichier de la texture.
+  slug           String? @unique
+  name           String
+  // Texture (chemin sous /images/tissus/) ; sans elle, la couleur et le motif dessinent l'échantillon
+  image          String?
+  colorName      String? // FABRIC_COLORS
+  color          String // hexadécimal
+  pattern        String // FABRIC_PATTERNS
+  family         String // FABRIC_FAMILIES
+  gamme          String
+  bookId         String?
+  book           Book?   @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  // Prix de départ du costume dans ce tissu, s'il est affiché
+  suitPriceCents Int?
+  formal         Int     @default(3) // 1 à 5
+  light          Int     @default(3)
+  bold           Int     @default(3)
+  // Un tissu ajouté reste masqué tant que le tailleur ne le met pas en ligne.
+  online         Boolean @default(false)
+  sortOrder      Int     @default(0)
+  orders         Order[]
+}
+
+// Styles de la collection du fournisseur : revers, gilets…
+model Style {
+  id              String  @id @default(cuid())
+  // Référence fournisseur ("LT-P2"), même règle que pour les tissus : outil de gestion seulement.
+  reference       String  @unique
+  category        String // STYLE_CATEGORIES
+  name            String
+  description     String?
+  widthCm         Float?
+  supplementCents Int?
+  // Coupes compatibles (CUT_IDS de l'atelier de création), séparées par des virgules
+  compatible      String  @default("")
+  // Dessin utilisé par l'aperçu du costume : LAPEL_SHAPES ou VEST_SHAPES
+  shape           String
+  online          Boolean @default(true)
+  sortOrder       Int     @default(0)
+  lapelOrders     Order[] @relation("lapel")
+  vestOrders      Order[] @relation("vest")
 }

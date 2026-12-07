@@ -207,7 +207,7 @@ export default async function DashboardPage() {
                     </th>
                     <td className={TD}>{o.piece}</td>
                     <td className={TD}>
-                      {o.fabric ? <Chip style={fabricSwatchStyle(o.fabric.color, o.fabric.pattern)} /> : null}
+                      {o.fabric ? <Chip style={fabricSwatchStyle(o.fabric.color, o.fabric.pattern, o.fabric.image)} /> : null}
                       {o.fabricLabel}
                     </td>
                     <td className={TD}>
@@ -242,9 +242,14 @@ export default async function DashboardPage() {
                     {c.sentAt ? `, envoyée ${longDate(c.sentAt)}` : ""}
                   </div>
                 </div>
-                <ActionButton action={markCreationHandled} fields={{ id: c.id }}>
-                  Marquer comme traitée
-                </ActionButton>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <Link href={`/gestion/commandes/nouveau?creation=${c.id}`} className="link inline-flex min-h-11 items-center">
+                    Créer la commande
+                  </Link>
+                  <ActionButton action={markCreationHandled} fields={{ id: c.id }}>
+                    Marquer comme traitée
+                  </ActionButton>
+                </div>
               </li>
             ))}
           </ul>

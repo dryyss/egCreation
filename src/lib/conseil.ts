@@ -1,6 +1,7 @@
 // Questionnaire conseil : 20 questions en 5 thèmes, puis une proposition expliquée.
 // La proposition oriente le client ; le tailleur l'affine au rendez-vous.
-// Module partagé navigateur / serveur : aucune dépendance.
+// Module partagé navigateur / serveur.
+import { patternKind } from "./constants";
 
 type Effect = {
   formal?: number;
@@ -256,6 +257,7 @@ export type FabricLite = {
   name: string;
   color: string;
   pattern: string;
+  image: string | null;
   family: string;
   gamme: string;
   formal: number;
@@ -345,7 +347,7 @@ export function recommend(answers: Answers, fabrics: FabricLite[]): Proposal {
       score:
         -(Math.abs(f.formal - scores.formal) + Math.abs(f.light - scores.light) + Math.abs(f.bold - scores.bold)) +
         1.5 * (votes[`family:${f.family}`] ?? 0) +
-        1.5 * (votes[`pattern:${f.pattern}`] ?? 0) +
+        1.5 * (votes[`pattern:${patternKind(f.pattern)}`] ?? 0) +
         1 * (votes[`tone:${tone(f.color)}`] ?? 0) +
         // Un smoking se taille d'abord dans un noir ou un bleu nuit.
         (cut === "smoking" ? 3 * (1 - Math.min(1, luminance(f.color) * 6)) : 0),

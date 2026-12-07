@@ -24,7 +24,7 @@ npm run dev              # http://localhost:3000
 | `/conseil` | Questionnaire en 20 questions, proposition de costume | Public |
 | `/mariage`, `/retouches` | Pages métier | Public |
 | `/atelier` | Configurateur de costume | Client inscrit |
-| `/mon-espace` | Créations enregistrées du client | Client inscrit |
+| `/mon-espace` | Suivi des commandes et créations enregistrées du client | Client inscrit |
 | `/gestion` | Agenda, clients et mesures, commandes, retouches, tissus | Administrateur |
 | `/api/stripe/webhook` | Crédite l'acompte après paiement | Stripe |
 
@@ -48,6 +48,22 @@ Tout est dans `.env` (voir `.env.example`).
 - Listes de statuts et les 17 mesures : `src/lib/constants.ts`
 - Tissus : depuis `/gestion/tissus`
 
+## Catalogue du fournisseur
+
+`npm run import:catalogue` lit `catalogue-tissus.csv`, `catalogue-styles.csv` et les photos de
+`photos-cliente/tissus/` (ou `Textures-tissus-EG-Creation.zip`), tous hors du dépôt. Relançable sans risque : ce que le
+tailleur a corrigé dans `/gestion` n'est pas réécrit. Les tissus importés restent masqués jusqu'à leur mise en ligne
+dans `/gestion/tissus`.
+
+Les références fournisseur (tissus et styles) ne sortent jamais de l'outil de gestion : ni page publique, ni URL, ni
+nom de fichier. Les textures sont nommées par l'identifiant public du tissu dans `public/images/tissus/`.
+
+## Messages automatiques et avis Google
+
+- E-mails (Resend) : `RESEND_API_KEY`, `MAIL_FROM`, `ATELIER_EMAIL`. Rappels de la veille par Vercel Cron
+  (`vercel.json`), protégés par `CRON_SECRET`.
+- Avis Google : `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACE_ID`. Sans eux, le site affiche la sélection de `src/lib/site.ts`.
+
 ## Avant la mise en production
 
 - Le local et Vercel partagent la même base Neon : prévoir une base séparée pour la production.
@@ -55,7 +71,7 @@ Tout est dans `.env` (voir `.env.example`).
 - Compléter les passages surlignés des pages `/mentions-legales`, `/cgv`, `/confidentialite`, et faire relire
   les CGV.
 - Confirmer avec le client les points marqués « À CONFIRMER » dans `src/lib/site.ts`.
-- Les demandes de rendez-vous arrivent dans `/gestion` ; aucun e-mail ni SMS n'est envoyé pour l'instant.
+- Renseigner les variables Resend et Google ci-dessus ; aucun SMS n'est envoyé pour l'instant.
 
 `photos-site/` (export du site actuel) et `photos-cliente/` (photos envoyées par la cliente) ne sont pas
 versionnés. Les images utilisées par le site sont dans `public/images/`.

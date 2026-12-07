@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth0";
 import { ORDER_STEPS, type OrderStep } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { euros, parisDate } from "@/lib/format";
+import { sendOrderStep } from "@/lib/messages";
 import { appBaseUrl, getStripe } from "@/lib/stripe";
 import type { FormState } from "@/components/gestion/util";
 import {
@@ -17,6 +18,7 @@ import {
   invalid,
   optionalCents,
   optionalDay,
+  optionalId,
   optionalText,
   optionalTime,
   refreshGestion,
@@ -27,6 +29,8 @@ const createSchema = z.object({
   clientId: z.string().min(1, "Choisissez un client").max(40),
   piece: requiredText("Indiquez la pièce commandée", 120),
   fabricId: z.string().min(1, "Choisissez un tissu du catalogue").max(40),
+  lapelStyleId: optionalId,
+  vestStyleId: optionalId,
   details: optionalText(2000),
   price: optionalCents,
   deposit: optionalCents,
@@ -48,6 +52,10 @@ export async function createOrder(_prev: FormState, formData: FormData): Promise
   ]);
   if (!client) return fieldError(values, "clientId", "Ce client n'existe plus.");
   if (!fabric) return fieldError(values, "fabricId", "Ce tissu n'existe plus.");
+  const styleIds = [data.lapelStyleId, data.vestStyleId].filter((s): s is string => Boolean(s));
+  if (styleIds.length && (await db.style.count({ where: { id: { in: styleIds } } })) !== new Set(styleIds).size) {
+    return fieldError(values, "lapelStyleId", "Ce style n'existe plus.");
+  }
 
   const order = await db.order.create({
     data: {
@@ -55,6 +63,8 @@ export async function createOrder(_prev: FormState, formData: FormData): Promise
       piece: data.piece,
       fabricId: fabric.id,
       fabricLabel: fabric.name,
+      lapelStyleId: data.lapelStyleId,
+      vestStyleId: data.vestStyleId,
       details: data.details,
       priceCents: data.price,
       depositCents: data.deposit,
@@ -75,8 +85,16 @@ export async function advanceOrderStep(_prev: FormState, formData: FormData): Pr
   const next = STEPS[STEPS.indexOf(parsed.data.from) + 1];
   if (!next) return { message: "Cette commande est déjà livrée." };
 
-  await db.order.updateMany({ where: { id: parsed.data.id, step: parsed.data.from }, data: { step: next } });
+  const { count } = await db.order.updateMany({
+    where: { id: parsed.data.id, step: parsed.data.from },
+    data: { step: next },
+  });
   refreshGestion();
+  // Le client suit sa commande dans son espace ; l'essayage et le retrait lui sont aussi annoncés par e-mail.
+  if (count > 0) {
+    const order = await db.order.findUnique({ where: { id: parsed.data.id }, include: { client: true } });
+    if (order && (await sendOrderStep(order, next))) return { ok: true, message: "Le client est prévenu par e-mail." };
+  }
   return { ok: true };
 }
 

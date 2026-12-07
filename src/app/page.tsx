@@ -5,12 +5,14 @@ import { Footer } from "@/components/site/Footer";
 import { ModelsGrid } from "@/components/site/ModelsGrid";
 import { BookingForm } from "@/components/site/BookingForm";
 import { HeroSlideshow } from "@/components/site/HeroSlideshow";
+import { FabricVideo } from "@/components/site/FabricVideo";
 import { db } from "@/lib/db";
 import { getCustomer } from "@/lib/auth0";
 import { fabricSwatchStyle } from "@/lib/constants";
 import { isoDay } from "@/lib/format";
 import { appBaseUrl } from "@/lib/stripe";
-import { models, reviews, site, tarifsRetouches, tarifsSurMesure } from "@/lib/site";
+import { getReviews } from "@/lib/reviews";
+import { models, site, tarifsRetouches, tarifsSurMesure } from "@/lib/site";
 
 const STEPS = [
   {
@@ -75,7 +77,9 @@ type Search = { creation?: string; modele?: string };
 
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
-  const fabrics = await db.fabric.findMany({ where: { online: true }, orderBy: { sortOrder: "asc" }, take: 12 });
+  const fabrics = await db.fabric.findMany({ where: { online: true }, orderBy: { sortOrder: "asc" }, take: 16 });
+  const reviews = await getReviews();
+  const fabricCount = await db.fabric.count({ where: { online: true } });
 
   let creation: { id: string; summary: string } | undefined;
   if (params.creation) {
@@ -182,6 +186,28 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </p>
         </section>
 
+        {/* Les tissus en vidéo */}
+        <section id="tissus" className="bg-mist">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
+            <FabricVideo />
+            <div className="flex max-w-[560px] flex-col gap-5">
+              <p className="eyebrow text-slate">Les tissus</p>
+              <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+                Une laine qui ne craint pas <em>l'averse</em>
+              </h2>
+              <p className="text-[17px] leading-relaxed text-body">
+                Parmi les tissus de la maison, des laines déperlantes : l'eau perle et glisse au lieu de pénétrer la
+                fibre. Une averse en sortant du bureau, un verre renversé au vin d'honneur, et le costume reste net.
+              </p>
+              <p className="text-[17px] leading-relaxed text-body">
+                {fabricCount > 1 ? `${fabricCount} tissus sont` : "La collection est"} à découvrir en ligne, en laine
+                Super 150 et Super 180. Eric vous les présente au rendez-vous, liasses en main.
+              </p>
+              <Link href="/atelier" className="link self-start py-2 text-[17px]">Voir les tissus dans l'atelier de création</Link>
+            </div>
+          </div>
+        </section>
+
         {/* Conseil et atelier de création */}
         <section className="bg-ink text-white">
           <div className="mx-auto grid max-w-[1200px] items-center gap-14 px-6 py-24 lg:grid-cols-2 lg:gap-20 lg:py-32">
@@ -211,7 +237,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             </div>
             <div aria-hidden="true" className="grid grid-cols-4 gap-2.5">
               {fabrics.map((f) => (
-                <div key={f.id} className="aspect-square" style={fabricSwatchStyle(f.color, f.pattern)} />
+                <div key={f.id} className="aspect-square" style={fabricSwatchStyle(f.color, f.pattern, f.image)} />
               ))}
             </div>
           </div>
@@ -297,13 +323,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <h2 className="text-4xl leading-[1.1] sm:text-5xl">
                 Ce que disent <em>les clients</em>
               </h2>
-              <p className="eyebrow text-gold">Avis publiés sur Google</p>
+              {reviews.live && reviews.rating ? (
+                <a href={reviews.url} className="eyebrow py-3 text-gold underline underline-offset-4 hover:text-white">
+                  {reviews.rating.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} sur 5
+                  {reviews.count ? `, ${reviews.count} avis sur Google` : " sur Google"}
+                </a>
+              ) : (
+                <p className="eyebrow text-gold">Avis publiés sur Google</p>
+              )}
             </div>
             <ul className="grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-              {reviews.map((r) => (
+              {reviews.items.map((r) => (
                 <li key={r.author}>
                   <figure className="flex h-full flex-col gap-4 border-t border-line pt-6">
-                    <p className="eyebrow text-gold">{r.tag}</p>
+                    <p className="eyebrow text-gold">{r.tag ?? r.when ?? "Avis Google"}</p>
                     <blockquote className="font-serif text-[21px] leading-snug italic">« {r.text} »</blockquote>
                     <figcaption className="mt-auto text-[15px] text-silver">{r.author}</figcaption>
                   </figure>

@@ -11,9 +11,9 @@ const FABRICS: [string, string, string, string, string, number, number, number][
   ["Flanelle gris perle", "#8A8F98", "uni", "laine", "Super 120", 4, 2, 2],
   ["Bordeaux profond", "#5A1826", "uni", "laine", "Super 150", 4, 2, 4],
   ["Vert bouteille", "#1F3D33", "uni", "laine", "Super 150", 4, 2, 4],
-  ["Rayure tennis marine", "#27344F", "raye", "motif", "Super 150", 5, 3, 3],
-  ["Rayure craie anthracite", "#33373F", "raye", "motif", "Super 150", 5, 3, 3],
-  ["Rouge à rayures fines", "#8E2430", "raye", "motif", "Super 120", 3, 3, 5],
+  ["Rayure tennis marine", "#27344F", "rayure_fine", "motif", "Super 150", 5, 3, 3],
+  ["Rayure craie anthracite", "#33373F", "rayure_fine", "motif", "Super 150", 5, 3, 3],
+  ["Rouge à rayures fines", "#8E2430", "rayure_fine", "motif", "Super 120", 3, 3, 5],
   ["Prince-de-galles gris", "#6B7078", "carreaux", "motif", "Super 120", 4, 3, 3],
   ["Carreaux bleus", "#35506B", "carreaux", "motif", "Super 120", 3, 3, 4],
   ["Carreaux marron", "#6A4A32", "carreaux", "motif", "Super 120", 3, 3, 4],
@@ -25,9 +25,9 @@ const FABRICS: [string, string, string, string, string, number, number, number][
   ["Brocart ivoire et or", "#E8E2D2", "brocart", "ceremonie", "Brodé", 5, 2, 5],
 ];
 
-/** Jour ouvré à J+n (saute samedi et dimanche). */
+/** Jour ouvré à J+n (saute samedi et dimanche). SEED_DATE=AAAA-MM-JJ cale la démo sur un autre jour. */
 function workday(offset: number): string {
-  const d = new Date();
+  const d = process.env.SEED_DATE ? new Date(`${process.env.SEED_DATE}T12:00:00`) : new Date();
   const weekend = () => [0, 6].includes(d.getDay());
   while (weekend()) d.setDate(d.getDate() + 1);
   for (let i = 0; i < offset; i++) {
@@ -43,12 +43,13 @@ async function main() {
   await db.order.deleteMany();
   await db.appointment.deleteMany();
   await db.client.deleteMany();
-  await db.fabric.deleteMany();
+  // Le catalogue réel (tissus à référence, voir import-tissus.ts) est conservé.
+  await db.fabric.deleteMany({ where: { reference: null } });
 
   const fabrics: Record<string, string> = {};
   for (const [i, [name, color, pattern, family, gamme, formal, light, bold]] of FABRICS.entries()) {
     const f = await db.fabric.create({
-      data: { name, color, pattern, family, gamme, formal, light, bold, sortOrder: i, online: name !== "Bordeaux profond" },
+      data: { name, color, pattern, family, gamme, formal, light, bold, sortOrder: 1000 + i, online: name !== "Bordeaux profond" },
     });
     fabrics[name] = f.id;
   }

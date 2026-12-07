@@ -9,11 +9,16 @@ type Option = { value: string; label: string };
 export function OrderForm({
   clients,
   fabrics,
-  defaultClientId,
+  lapels,
+  vests,
+  defaults = {},
 }: {
   clients: Option[];
   fabrics: Option[];
-  defaultClientId?: string;
+  lapels: Option[];
+  vests: Option[];
+  /** Valeurs de départ, par exemple reprises d'une création envoyée par le client. */
+  defaults?: { clientId?: string; piece?: string; fabricId?: string; lapelStyleId?: string; vestStyleId?: string; details?: string };
 }) {
   const [state, action, pending] = useActionState(createOrder, {});
   return (
@@ -24,7 +29,7 @@ export function OrderForm({
           label="Client"
           name="clientId"
           state={state}
-          initial={defaultClientId}
+          initial={defaults.clientId}
           options={[{ value: "", label: "Choisir un client" }, ...clients]}
           required
         />
@@ -32,6 +37,7 @@ export function OrderForm({
           label="Pièce"
           name="piece"
           state={state}
+          initial={defaults.piece}
           required
           autoComplete="off"
           hint="Par exemple : costume croisé, smoking, blazer cintré"
@@ -40,14 +46,34 @@ export function OrderForm({
           label="Tissu du catalogue"
           name="fabricId"
           state={state}
+          initial={defaults.fabricId}
           options={[{ value: "", label: "Choisir un tissu" }, ...fabrics]}
           required
           className="sm:col-span-2"
         />
+        {lapels.length > 0 && (
+          <SelectField
+            label="Revers (facultatif)"
+            name="lapelStyleId"
+            state={state}
+            initial={defaults.lapelStyleId}
+            options={[{ value: "", label: "Non précisé" }, ...lapels]}
+          />
+        )}
+        {vests.length > 0 && (
+          <SelectField
+            label="Gilet (facultatif)"
+            name="vestStyleId"
+            state={state}
+            initial={defaults.vestStyleId}
+            options={[{ value: "", label: "Sans gilet" }, ...vests]}
+          />
+        )}
         <TextArea
           label="Détails (facultatif)"
           name="details"
           state={state}
+          initial={defaults.details}
           rows={4}
           maxLength={2000}
           hint="Revers, boutons, doublure, initiales…"

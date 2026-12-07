@@ -1,4 +1,4 @@
-// Valeurs autorisées pour les champs à choix de la base (SQLite n'a pas d'enum).
+// Valeurs autorisées pour les champs à choix de la base (stockés en texte).
 
 export const NEEDS = {
   costume: "Costume sur mesure",
@@ -46,11 +46,52 @@ export type AlterationStatus = keyof typeof ALTERATION_STATUS;
 
 export const FABRIC_PATTERNS = {
   uni: "Uni",
-  raye: "Rayé",
+  uni_texture: "Uni texturé",
+  rayure_fine: "Rayure fine",
+  rayure_tennis: "Rayure tennis",
   carreaux: "Carreaux",
+  prince_de_galles: "Prince-de-galles",
+  pied_de_poule: "Pied-de-poule",
+  chevron: "Chevron",
   brocart: "Brocart",
+  autre: "Autre",
 } as const;
 export type FabricPattern = keyof typeof FABRIC_PATTERNS;
+
+/** Les quatre grandes familles de motif : pour dessiner un échantillon sans photo et pour le questionnaire conseil. */
+export type PatternKind = "uni" | "raye" | "carreaux" | "brocart";
+export function patternKind(pattern: string): PatternKind {
+  if (pattern.startsWith("ray") || pattern === "chevron") return "raye";
+  if (pattern === "carreaux" || pattern === "prince_de_galles" || pattern === "pied_de_poule") return "carreaux";
+  return pattern === "brocart" ? "brocart" : "uni";
+}
+
+export const FABRIC_COLORS = [
+  "Noir", "Anthracite", "Gris", "Gris clair", "Écru", "Beige", "Marron", "Bordeaux", "Rouge", "Orange",
+  "Rose", "Lilas", "Violet", "Vert", "Gris vert", "Bleu", "Bleu ciel", "Bleu marine",
+] as const;
+
+export const STYLE_CATEGORIES = {
+  revers: "Revers",
+  gilet: "Gilet",
+  poches: "Poches",
+  boutons: "Boutons",
+  fente: "Fente",
+  autre: "Autre",
+} as const;
+export type StyleCategory = keyof typeof STYLE_CATEGORIES;
+
+/** Dessins de revers connus de l'aperçu du costume. */
+export const LAPEL_SHAPES = { crante: "Cranté", pointe: "En pointe", chale: "Châle" } as const;
+/** Dessins de gilet : fermeture, encolure, nombre de boutons. */
+export const VEST_SHAPES = {
+  "droit-v-4": "Droit, encolure en V, 4 boutons",
+  "droit-v-5": "Droit, encolure en V, 5 boutons",
+  "droit-u-3": "Droit, encolure en U, 3 boutons",
+  "croise-v-6": "Croisé, encolure en V, 6 boutons",
+  "croise-v-8": "Croisé, encolure en V, 8 boutons",
+  "croise-u-6": "Croisé, encolure en U, 6 boutons",
+} as const;
 
 export const FABRIC_FAMILIES = {
   laine: "Laines unies",
@@ -83,7 +124,7 @@ export const MEASUREMENTS = {
 export type MeasurementKey = keyof typeof MEASUREMENTS;
 
 /** Motif CSS d'un tissu, posé par-dessus sa couleur (background-image). */
-export const PATTERN_CSS: Record<FabricPattern, string> = {
+export const PATTERN_CSS: Record<PatternKind, string> = {
   uni: "none",
   raye: "repeating-linear-gradient(90deg, rgba(255,255,255,.3) 0 1px, transparent 1px 8px)",
   carreaux:
@@ -91,8 +132,17 @@ export const PATTERN_CSS: Record<FabricPattern, string> = {
   brocart: "radial-gradient(circle at 50% 50%, #C9A24A 0 3px, transparent 3.5px)",
 };
 
-export function fabricSwatchStyle(color: string, pattern: string): React.CSSProperties {
-  const p = (pattern in PATTERN_CSS ? pattern : "uni") as FabricPattern;
+/** Vignette 144 px d'une photo de tissu du catalogue (public/images/tissus/mini/). */
+export function fabricThumb(image: string): string {
+  return image.replace("/images/tissus/", "/images/tissus/mini/");
+}
+
+/** Échantillon d'un tissu : sa photo quand il en a une, sinon sa couleur et son motif dessinés. */
+export function fabricSwatchStyle(color: string, pattern: string, image?: string | null): React.CSSProperties {
+  if (image) {
+    return { backgroundColor: color, backgroundImage: `url("${fabricThumb(image)}")`, backgroundSize: "cover" };
+  }
+  const p = patternKind(pattern);
   return {
     backgroundColor: color,
     backgroundImage: PATTERN_CSS[p],

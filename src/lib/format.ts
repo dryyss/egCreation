@@ -44,3 +44,13 @@ export function parisDate(day: string, time: string): Date {
   const [wh, wm] = time.split(":").map(Number);
   return new Date(guess.getTime() - ((h - wh) * 60 + (m - wm)) * 60_000);
 }
+
+/** "Bleu marine à carreaux" → "bleu-marine-a-carreaux" : identifiant public et nom de fichier. */
+export function slugify(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}

@@ -16,3 +16,8 @@ prisma/*.db-journal
 
 .vercel
 .env*
+
+# Catalogue fournisseur : ces fichiers contiennent les références fournisseur, jamais dans le dépôt
+catalogue-tissus.csv
+catalogue-styles.csv
+Textures-tissus-EG-Creation.zip

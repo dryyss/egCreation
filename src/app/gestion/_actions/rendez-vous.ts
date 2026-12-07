@@ -6,6 +6,7 @@ import { requireAdmin } from "@/lib/auth0";
 import { NEEDS, PLACES } from "@/lib/constants";
 import { db } from "@/lib/db";
 import { hour, longDate, parisDate } from "@/lib/format";
+import { sendConfirmation } from "@/lib/messages";
 import type { FormState } from "@/components/gestion/util";
 import {
   choice,
@@ -136,5 +137,9 @@ export async function setAppointmentStatus(_prev: FormState, formData: FormData)
 
   await db.appointment.update({ where: { id: appointment.id }, data: { status } });
   refreshGestion();
+  // La confirmation part au client dès que le tailleur valide la demande.
+  if (status === "confirme" && appointment.status === "demande" && (await sendConfirmation(appointment))) {
+    return { ok: true, message: "Confirmation envoyée au client par e-mail." };
+  }
   return { ok: true };
 }

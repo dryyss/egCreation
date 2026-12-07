@@ -1,8 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { FABRIC_FAMILIES, fabricSwatchStyle } from "@/lib/constants";
+import { FABRIC_PATTERNS, fabricSwatchStyle, fabricThumb } from "@/lib/constants";
 import { saveCreation } from "@/app/atelier/actions";
 import { Figure } from "./Figure";
 import {
@@ -11,7 +12,6 @@ import {
   BUTTON_IDS,
   CUTS,
   CUT_IDS,
-  LAPELS,
   LAPEL_IDS,
   LININGS,
   NECKS,
@@ -22,9 +22,14 @@ import {
   TITLE_MAX,
   cleanInitials,
   defaultTitle,
+  isCompatible,
+  resolveLapel,
+  resolveVest,
   stats,
   summarize,
+  widthLabel,
   type AtelierFabric,
+  type AtelierStyle,
   type Config,
 } from "./options";
 
@@ -33,11 +38,17 @@ const TABS = [
   ["coupe", "Coupe"],
   ["tissu", "Tissu"],
   ["revers", "Revers"],
+  ["gilet", "Gilet"],
   ["details", "Détails"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
-const FAMILIES = [["tous", "Tous"], ...Object.entries(FABRIC_FAMILIES)];
+const patternLabel = (pattern: string) => (FABRIC_PATTERNS as Record<string, string>)[pattern] ?? pattern;
+/** Valeurs distinctes d'une liste, dans leur ordre d'apparition. */
+const distinct = (values: (string | null)[]) => [...new Set(values.filter((v): v is string => Boolean(v)))];
+/** Forme de base d'un revers de la collection, pour le dessin et pour les créations relues plus tard. */
+const lapelShape = (style: AtelierStyle): Config["lapel"] =>
+  (LAPEL_IDS as readonly string[]).includes(style.shape) ? (style.shape as Config["lapel"]) : "crante";
 
 const on = "border-gold bg-gold text-ink";
 const off = "border-edge text-white hover:border-white";
@@ -56,18 +67,26 @@ function pick<T>(list: readonly T[]): T {
 
 export function Configurator({
   fabrics,
+  lapels,
+  vests,
   initial,
   creation,
 }: {
   /** Tissus en ligne, jamais vide (la page gère l'état vide). */
   fabrics: AtelierFabric[];
+  /** Revers et gilets en ligne de la collection. Sans gilet en ligne, l'onglet Gilet disparaît. */
+  lapels: AtelierStyle[];
+  vests: AtelierStyle[];
   initial: Config;
   /** Création rouverte ; `title` vide si le titre suit encore la proposition par défaut. */
   creation: { id: string; title: string } | null;
 }) {
   const [config, setConfig] = useState(initial);
   const [tab, setTab] = useState<Tab>("tissu");
-  const [family, setFamily] = useState("tous");
+  const [book, setBook] = useState("tous");
+  const [color, setColor] = useState("");
+  const [pattern, setPattern] = useState("");
+  const [gamme, setGamme] = useState("");
   const [title, setTitle] = useState(creation?.title ?? "");
   const [creationId, setCreationId] = useState(creation?.id ?? null);
   const [error, setError] = useState<string | null>(null);
@@ -80,23 +99,46 @@ export function Configurator({
 
   const fabric = fabrics.find((f) => f.id === config.fabricId) ?? fabrics[0];
   const set = (patch: Partial<Config>) => setConfig((c) => ({ ...c, ...patch }));
-  const shown = fabrics.filter((f) => family === "tous" || f.family === family);
-  const summary = summarize(config, fabric);
+  // Les filtres proposent ce qui existe dans le livre choisi, et se combinent.
+  const books = distinct(fabrics.map((f) => f.book));
+  const inBook = fabrics.filter((f) => book === "tous" || f.book === book);
+  const colors = distinct(inBook.map((f) => f.colorName));
+  const patterns = distinct(inBook.map((f) => f.pattern));
+  const gammes = distinct(inBook.map((f) => f.gamme));
+  const shown = inBook.filter(
+    (f) => (!color || f.colorName === color) && (!pattern || f.pattern === pattern) && (!gamme || f.gamme === gamme),
+  );
+  const filtered = shown.length !== fabrics.length;
+  function resetFilters() {
+    setBook("tous");
+    setColor("");
+    setPattern("");
+    setGamme("");
+  }
+
+  const lapel = resolveLapel(config, lapels);
+  const vest = resolveVest(config, vests);
+  const summary = summarize(config, fabric, { lapel, vest });
+  const tabs = TABS.filter(([id]) => id !== "gilet" || vests.length > 0);
 
   const tabValues: Record<Tab, string> = {
     perso: `${SEXES[config.sex]}, ${BUILDS[config.build].toLowerCase()}`,
     coupe: CUTS[config.cut].label,
     tissu: fabric.name,
-    revers: LAPELS[config.lapel].label,
+    revers: lapel?.name ?? "",
+    gilet: vest?.name ?? "Sans gilet",
     details: BUTTONS[config.btn].label,
   };
 
   function shuffle() {
-    setFamily("tous");
+    resetFilters();
+    const cut = pick(CUT_IDS);
+    const randomLapel = pick(lapels.filter((s) => isCompatible(s, cut)));
     set({
       fabricId: pick(fabrics).id,
-      cut: pick(CUT_IDS),
-      lapel: pick(LAPEL_IDS),
+      cut,
+      lapelStyle: randomLapel?.id,
+      lapel: randomLapel ? lapelShape(randomLapel) : pick(LAPEL_IDS),
       btn: pick(BUTTON_IDS),
       lining: Math.floor(Math.random() * LININGS.length),
       neck: pick(NECK_IDS),
@@ -111,7 +153,14 @@ export function Configurator({
         const result = await saveCreation({
           id: creationId ?? undefined,
           title,
-          config: { ...config, fabricId: fabric.id },
+          // Ce qui est enregistré est ce qui est affiché : revers et gilet réellement retenus pour cette coupe.
+          config: {
+            ...config,
+            fabricId: fabric.id,
+            lapelStyle: lapel?.id,
+            lapel: lapel ? lapelShape(lapel) : config.lapel,
+            vest: vest?.id ?? null,
+          },
           send,
         });
         if (!result.ok) return setError(result.error);
@@ -141,7 +190,7 @@ export function Configurator({
       <nav aria-label="Étapes de la création" className="flex min-w-0 flex-col gap-2 lg:w-60 lg:shrink-0">
         <p className="eyebrow py-1 text-silver lg:pb-2">Votre création</p>
         <div className="-m-1 flex gap-2 overflow-x-auto p-1 lg:flex-col lg:overflow-visible">
-          {TABS.map(([id, label], i) => (
+          {tabs.map(([id, label], i) => (
             <button
               key={id}
               type="button"
@@ -169,6 +218,8 @@ export function Configurator({
           <Figure
             config={config}
             fabric={fabric}
+            lapel={lapel}
+            vest={vest}
             className="h-[38vh] min-h-60 w-auto max-w-full md:h-auto md:w-full md:max-w-80"
           />
           <div className="grid w-full grid-cols-3 gap-3 lg:gap-6">
@@ -270,24 +321,54 @@ export function Configurator({
               <>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <h2 className="text-3xl lg:text-[34px]">Le tissu</h2>
-                  <p className={groupLabel}>
-                    {fabrics.length > 1 ? `${fabrics.length} tissus disponibles` : "1 tissu disponible"}
+                  <p className={groupLabel} role="status">
+                    {shown.length > 1 ? `${shown.length} tissus` : shown.length === 1 ? "1 tissu" : "Aucun tissu"}
+                    {filtered ? ` sur ${fabrics.length}` : ""}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {FAMILIES.map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={family === id}
-                      onClick={() => setFamily(id)}
-                      className={opt(family === id)}
+                {books.length > 1 && (
+                  <div className="flex flex-wrap gap-2" role="group" aria-label="Choisir un livre de tissus">
+                    {["tous", ...books].map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={book === id}
+                        onClick={() => setBook(id)}
+                        className={opt(book === id)}
+                      >
+                        {id === "tous" ? "Tous les livres" : id}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {(
+                    [
+                      ["Couleur", "Toutes les couleurs", color, setColor, colors.map((c) => [c, c])],
+                      ["Motif", "Tous les motifs", pattern, setPattern, patterns.map((p) => [p, patternLabel(p)])],
+                      ["Gamme", "Toutes les gammes", gamme, setGamme, gammes.map((g) => [g, g])],
+                    ] as const
+                  ).map(([label, all, value, setValue, options]) => (
+                    <select
+                      key={label}
+                      aria-label={label}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      disabled={options.length < 2 && !value}
+                      className="h-11 border border-edge bg-night px-3 text-base text-white disabled:opacity-50"
                     >
-                      {label}
-                    </button>
+                      <option value="">{all}</option>
+                      {options.map(([id, text]) => (
+                        <option key={id} value={id}>
+                          {text}
+                        </option>
+                      ))}
+                    </select>
                   ))}
                 </div>
                 {shown.length > 0 ? (
+                  // Le défilement est porté par l'enveloppe : dans la grille elle-même, les rangées s'écraseraient.
+                  <div className="max-h-[340px] overflow-y-auto p-1">
                   <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-6">
                     {shown.map((f) => (
                       <button
@@ -297,40 +378,65 @@ export function Configurator({
                         title={f.name}
                         aria-pressed={fabric.id === f.id}
                         onClick={() => set({ fabricId: f.id })}
-                        className={`aspect-square min-h-11 ${ring(fabric.id === f.id, "shadow-[0_0_0_2px_var(--color-line)]")}`}
-                        style={fabricSwatchStyle(f.color, f.pattern)}
-                      />
+                        className={`relative aspect-square min-h-11 overflow-hidden ${ring(fabric.id === f.id, "shadow-[0_0_0_2px_var(--color-line)]")}`}
+                        style={f.image ? { backgroundColor: f.color } : fabricSwatchStyle(f.color, f.pattern)}
+                      >
+                        {f.image && (
+                          <Image src={fabricThumb(f.image)} alt="" fill sizes="80px" loading="lazy" unoptimized className="object-cover" />
+                        )}
+                      </button>
                     ))}
                   </div>
-                ) : (
-                  <p className={groupLabel}>Aucun tissu dans cette famille pour le moment.</p>
-                )}
-                <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-line pt-4">
-                  <div>
-                    <p className="text-xl font-medium">{fabric.name}</p>
-                    <p className={groupLabel}>Gamme {fabric.gamme}</p>
                   </div>
-                  <p className="self-center text-[15px] text-gold">Le prix du costume dépend de ce tissu</p>
+                ) : (
+                  <div className="flex flex-col items-start gap-3">
+                    <p className={groupLabel}>Aucun tissu ne correspond à ces critères.</p>
+                    <button type="button" onClick={resetFilters} className={opt(false)}>
+                      Voir tous les tissus
+                    </button>
+                  </div>
+                )}
+                <div className="flex items-center gap-4 border-t border-line pt-4">
+                  <div
+                    className="relative size-20 shrink-0 overflow-hidden border border-edge"
+                    style={fabric.image ? { backgroundColor: fabric.color } : fabricSwatchStyle(fabric.color, fabric.pattern)}
+                  >
+                    {fabric.image && <Image src={fabric.image} alt="" fill sizes="80px" className="object-cover" />}
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-0.5">
+                    <p className="text-xl font-medium">{fabric.name}</p>
+                    <p className={groupLabel}>
+                      {[fabric.book, `gamme ${fabric.gamme}`, patternLabel(fabric.pattern).toLowerCase()].filter(Boolean).join(", ")}
+                    </p>
+                    <p className="text-[15px] text-gold">Le prix du costume dépend de ce tissu</p>
+                  </div>
                 </div>
               </>
             )}
 
             {tab === "revers" && (
               <>
-                <h2 className="text-3xl lg:text-[34px]">Le revers</h2>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  {LAPEL_IDS.map((id) => (
-                    <button
-                      key={id}
-                      type="button"
-                      aria-pressed={config.lapel === id}
-                      onClick={() => set({ lapel: id })}
-                      className={card(config.lapel === id)}
-                    >
-                      <span className="text-lg font-medium">{LAPELS[id].label}</span>
-                      <span className="text-sm opacity-85">{LAPELS[id].desc}</span>
-                    </button>
-                  ))}
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h2 className="text-3xl lg:text-[34px]">Le revers</h2>
+                  <p className={groupLabel}>Pour la coupe {CUTS[config.cut].short.toLowerCase()}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  {lapels
+                    .filter((s) => isCompatible(s, config.cut))
+                    .map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        aria-pressed={lapel?.id === s.id}
+                        onClick={() => set({ lapelStyle: s.id, lapel: lapelShape(s) })}
+                        className={card(lapel?.id === s.id)}
+                      >
+                        <span className="text-lg font-medium">{s.name}</span>
+                        <span className="text-sm opacity-85">
+                          {[s.description, widthLabel(s.widthCm)].filter(Boolean).join(", ")}
+                        </span>
+                      </button>
+                    ))}
                 </div>
                 <div className="flex flex-col gap-2.5">
                   <p className={groupLabel}>Finition du revers</p>
@@ -351,6 +457,39 @@ export function Configurator({
                     <p className={groupLabel}>Le smoking se porte toujours avec un revers satin.</p>
                   )}
                 </div>
+              </>
+            )}
+
+            {tab === "gilet" && (
+              <>
+                <h2 className="text-3xl lg:text-[34px]">Le gilet</h2>
+                <p className={groupLabel}>
+                  Avec un gilet, le costume devient un trois-pièces. Il est taillé dans le même tissu que la veste.
+                </p>
+                {vests.some((s) => isCompatible(s, config.cut)) ? (
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <button type="button" aria-pressed={!vest} onClick={() => set({ vest: null })} className={card(!vest)}>
+                      <span className="text-lg font-medium">Sans gilet</span>
+                      <span className="text-sm opacity-85">Costume deux pièces</span>
+                    </button>
+                    {vests
+                      .filter((s) => isCompatible(s, config.cut))
+                      .map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          aria-pressed={vest?.id === s.id}
+                          onClick={() => set({ vest: s.id })}
+                          className={card(vest?.id === s.id)}
+                        >
+                          <span className="text-lg font-medium">{s.name}</span>
+                          <span className="text-sm opacity-85">{s.description}</span>
+                        </button>
+                      ))}
+                  </div>
+                ) : (
+                  <p className={groupLabel}>Le {CUTS[config.cut].short.toLowerCase()} se porte sans gilet.</p>
+                )}
               </>
             )}
 

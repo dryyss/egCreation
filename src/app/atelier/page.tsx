@@ -4,7 +4,16 @@ import { requireCustomer } from "@/lib/auth0";
 import { db } from "@/lib/db";
 import { AtelierHeader } from "@/components/atelier/AtelierHeader";
 import { Configurator } from "@/components/atelier/Configurator";
-import { cleanInitials, configSchema, defaultTitle, type Config } from "@/components/atelier/options";
+import {
+  CUT_IDS,
+  LAPELS,
+  LAPEL_IDS,
+  cleanInitials,
+  configSchema,
+  defaultTitle,
+  type AtelierStyle,
+  type Config,
+} from "@/components/atelier/options";
 
 export const metadata: Metadata = {
   title: "Atelier de création",
@@ -40,21 +49,50 @@ export default async function AtelierPage({
   const query = new URLSearchParams(params).toString();
   const customer = await requireCustomer(query ? `/atelier?${query}` : "/atelier");
 
-  const fabrics = await db.fabric.findMany({
-    where: { online: true },
-    orderBy: { sortOrder: "asc" },
-    select: {
-      id: true,
-      name: true,
-      color: true,
-      pattern: true,
-      family: true,
-      gamme: true,
-      formal: true,
-      light: true,
-      bold: true,
-    },
+  // Seuls les champs publics partent vers le navigateur : jamais la référence fournisseur.
+  const [rows, styles] = await Promise.all([
+    db.fabric.findMany({
+      where: { online: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      select: {
+        id: true,
+        name: true,
+        color: true,
+        colorName: true,
+        pattern: true,
+        image: true,
+        family: true,
+        gamme: true,
+        formal: true,
+        light: true,
+        bold: true,
+        book: { select: { name: true } },
+      },
+    }),
+    db.style.findMany({
+      where: { online: true, category: { in: ["revers", "gilet"] } },
+      orderBy: { sortOrder: "asc" },
+      select: { id: true, category: true, name: true, description: true, widthCm: true, shape: true, compatible: true },
+    }),
+  ]);
+  const fabrics = rows.map(({ book, ...f }) => ({ ...f, book: book?.name ?? null }));
+  const toStyle = ({ category: _category, compatible, ...s }: (typeof styles)[number]): AtelierStyle => ({
+    ...s,
+    compatible: compatible.split(",").filter(Boolean),
   });
+  const vests = styles.filter((s) => s.category === "gilet").map(toStyle);
+  let lapels = styles.filter((s) => s.category === "revers").map(toStyle);
+  // Collection de revers pas encore en ligne : les trois formes de base restent proposées.
+  if (lapels.length === 0) {
+    lapels = LAPEL_IDS.map((id) => ({
+      id,
+      name: LAPELS[id].label,
+      description: LAPELS[id].desc,
+      widthCm: null,
+      shape: id,
+      compatible: [...CUT_IDS],
+    }));
+  }
 
   if (fabrics.length === 0) {
     return (
@@ -121,7 +159,7 @@ export default async function AtelierPage({
       <AtelierHeader customer={customer} current="atelier" />
       <main className="flex flex-1 flex-col">
         <h1 className="sr-only">Atelier de création</h1>
-        <Configurator fabrics={fabrics} initial={initial} creation={creation} />
+        <Configurator fabrics={fabrics} lapels={lapels} vests={vests} initial={initial} creation={creation} />
       </main>
     </div>
   );

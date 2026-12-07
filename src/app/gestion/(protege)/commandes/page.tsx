@@ -68,7 +68,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                       </th>
                       <td className={TD}>{o.piece}</td>
                       <td className={TD}>
-                        {o.fabric ? <Chip style={fabricSwatchStyle(o.fabric.color, o.fabric.pattern)} /> : null}
+                        {o.fabric ? <Chip style={fabricSwatchStyle(o.fabric.color, o.fabric.pattern, o.fabric.image)} /> : null}
                         {o.fabricLabel}
                       </td>
                       <td className={TD}>

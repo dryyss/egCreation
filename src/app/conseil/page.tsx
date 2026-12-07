@@ -14,7 +14,7 @@ export default async function ConseilPage() {
   const fabrics = await db.fabric.findMany({
     where: { online: true },
     orderBy: { sortOrder: "asc" },
-    select: { id: true, name: true, color: true, pattern: true, family: true, gamme: true, formal: true, light: true, bold: true },
+    select: { id: true, name: true, color: true, pattern: true, image: true, family: true, gamme: true, formal: true, light: true, bold: true },
   });
 
   return (

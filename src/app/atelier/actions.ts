@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireCustomer } from "@/lib/auth0";
 import { db } from "@/lib/db";
-import { TITLE_MAX, configSchema, defaultTitle, summarize } from "@/components/atelier/options";
+import { TITLE_MAX, configSchema, defaultTitle, summarize, type AtelierStyle } from "@/components/atelier/options";
 
 const MAX_CREATIONS = 50;
 
@@ -27,17 +27,30 @@ export async function saveCreation(input: unknown): Promise<SaveResult> {
 
   const parsed = saveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Cette création contient une option inconnue. Rechargez la page." };
-  const { config, send } = parsed.data;
+  const { send } = parsed.data;
+  const config = { ...parsed.data.config };
 
   const fabric = await db.fabric.findFirst({ where: { id: config.fabricId, online: true } });
   if (!fabric) return { ok: false, error: "Ce tissu n'est plus disponible. Choisissez-en un autre." };
+
+  // Styles de la collection : seuls ceux qui sont en ligne sont retenus, les autres sont oubliés.
+  const ids = [config.lapelStyle, config.vest].filter((id): id is string => Boolean(id));
+  const found = ids.length ? await db.style.findMany({ where: { id: { in: ids }, online: true } }) : [];
+  const style = (id: string | null | undefined, category: string): AtelierStyle | null => {
+    const s = found.find((x) => x.id === id && x.category === category);
+    return s ? { ...s, compatible: s.compatible.split(",").filter(Boolean) } : null;
+  };
+  const lapel = style(config.lapelStyle, "revers");
+  const vest = style(config.vest, "gilet");
+  if (!lapel) delete config.lapelStyle;
+  config.vest = vest?.id ?? null;
 
   // Le résumé lu par le tailleur est recalculé ici, jamais repris du navigateur.
   const data = {
     email: customer.email,
     name: customer.name,
     title: parsed.data.title || defaultTitle(config, fabric),
-    summary: summarize(config, fabric),
+    summary: summarize(config, fabric, { lapel, vest }),
     config: JSON.stringify(config),
     // Une création renvoyée après modification doit repasser devant le tailleur.
     ...(send ? { sentAt: new Date(), handledAt: null } : {}),

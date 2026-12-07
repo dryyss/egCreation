@@ -73,8 +73,46 @@ export const configSchema = z.object({
   lining: z.number().int().min(0).max(LININGS.length - 1),
   neck: z.enum(NECK_IDS),
   initials: z.string().regex(/^\p{Lu}{0,3}$/u),
+  // Styles de la collection, par leur identifiant public (jamais la référence fournisseur).
+  // `lapel` garde la forme du revers choisi : les créations d'avant la collection restent lisibles.
+  lapelStyle: z.string().max(64).optional(),
+  /** Gilet du trois-pièces ; absent ou null : costume deux pièces. */
+  vest: z.string().max(64).nullable().optional(),
 });
 export type Config = z.infer<typeof configSchema>;
+
+/** Un style de la collection tel que l'atelier de création le connaît. */
+export type AtelierStyle = {
+  id: string;
+  name: string;
+  description: string | null;
+  widthCm: number | null;
+  shape: string;
+  /** Coupes compatibles ; vide : toutes. */
+  compatible: string[];
+};
+
+export function isCompatible(style: AtelierStyle, cut: CutId): boolean {
+  return style.compatible.length === 0 || style.compatible.includes(cut);
+}
+
+/** Revers retenu : celui de la création s'il va avec la coupe, sinon le premier de la même forme, sinon le premier. */
+export function resolveLapel(config: Config, lapels: AtelierStyle[]): AtelierStyle | null {
+  const fits = lapels.filter((s) => isCompatible(s, config.cut));
+  return (
+    fits.find((s) => s.id === config.lapelStyle) ?? fits.find((s) => s.shape === config.lapel) ?? fits[0] ?? null
+  );
+}
+
+/** Gilet retenu, ou null pour un deux-pièces (ou si le gilet ne va pas avec la coupe). */
+export function resolveVest(config: Config, vests: AtelierStyle[]): AtelierStyle | null {
+  return vests.find((s) => s.id === config.vest && isCompatible(s, config.cut)) ?? null;
+}
+
+/** Largeur d'un revers, « 8,9 cm ». */
+export function widthLabel(widthCm: number | null): string | null {
+  return widthCm == null ? null : `${widthCm.toLocaleString("fr-FR")} cm`;
+}
 
 /** Ce que l'atelier a besoin de connaître d'un tissu (sous-ensemble du modèle Fabric). */
 export type AtelierFabric = {
@@ -82,6 +120,10 @@ export type AtelierFabric = {
   name: string;
   color: string;
   pattern: string;
+  image: string | null;
+  colorName: string | null;
+  /** Nom du livre (liasse) auquel le tissu appartient. */
+  book: string | null;
   family: string;
   gamme: string;
   formal: number;
@@ -105,10 +147,16 @@ export function hasSatin(config: Pick<Config, "satin" | "cut">): boolean {
 }
 
 /** Phrase lisible par le tailleur : coupe, tissu, revers, boutons, doublure, initiales. */
-export function summarize(config: Config, fabric: Pick<AtelierFabric, "name">): string {
+export function summarize(
+  config: Config,
+  fabric: Pick<AtelierFabric, "name">,
+  styles: { lapel?: AtelierStyle | null; vest?: AtelierStyle | null } = {},
+): string {
+  const lapel = styles.lapel ? styles.lapel.name : LAPELS[config.lapel].label;
   return (
-    `${CUTS[config.cut].label}, ${fabric.name.toLowerCase()}, revers ${LAPELS[config.lapel].label.toLowerCase()}` +
+    `${CUTS[config.cut].label}, ${fabric.name.toLowerCase()}, revers ${lapel.toLowerCase()}` +
     (hasSatin(config) ? " satin" : "") +
+    (styles.vest ? `, ${styles.vest.name.toLowerCase()}` : "") +
     `, boutons ${BUTTONS[config.btn].label.toLowerCase()}, doublure ${LININGS[config.lining].label.toLowerCase()}` +
     (config.initials ? `, initiales ${config.initials}` : "")
   );

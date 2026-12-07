@@ -2,16 +2,20 @@
 
 import { useActionState } from "react";
 import { saveFabric } from "@/app/gestion/_actions/tissus";
-import { FABRIC_FAMILIES, FABRIC_PATTERNS } from "@/lib/constants";
+import { FABRIC_COLORS, FABRIC_FAMILIES, FABRIC_PATTERNS } from "@/lib/constants";
 import { FormMessage, SelectField, Submit, TextField } from "./fields";
 
 export type FabricValues = {
   id: string;
   name: string;
   color: string;
+  colorName: string | null;
   pattern: string;
   family: string;
   gamme: string;
+  bookId: string | null;
+  suitPriceCents: number | null;
+  reference: string | null;
   formal: number;
   light: number;
   bold: number;
@@ -20,15 +24,28 @@ export type FabricValues = {
 const toOptions = (map: Record<string, string>) => Object.entries(map).map(([value, label]) => ({ value, label }));
 const NOTES = [1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: String(n) }));
 
-export function FabricForm({ fabric }: { fabric?: FabricValues }) {
+export function FabricForm({ fabric, books }: { fabric?: FabricValues; books: { value: string; label: string }[] }) {
   const [state, action, pending] = useActionState(saveFabric, {});
   return (
     <form action={action} className="flex flex-col gap-6" noValidate>
       <FormMessage state={state} />
       <input type="hidden" name="id" value={fabric?.id ?? ""} />
 
+      {fabric?.reference ? (
+        <p className="border-l-2 border-gold bg-mist px-3 py-2 text-[15px]">
+          Référence fournisseur : <strong>{fabric.reference}</strong>. Elle n&apos;apparaît jamais sur le site.
+        </p>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField label="Nom" name="name" state={state} initial={fabric?.name} required autoComplete="off" />
+        <TextField
+          label="Nom affiché sur le site"
+          name="name"
+          state={state}
+          initial={fabric?.name}
+          required
+          autoComplete="off"
+        />
         <TextField
           label="Gamme"
           name="gamme"
@@ -38,8 +55,32 @@ export function FabricForm({ fabric }: { fabric?: FabricValues }) {
           autoComplete="off"
           hint="Par exemple : Super 120, lin et laine"
         />
+        <SelectField
+          label="Livre"
+          name="bookId"
+          state={state}
+          initial={fabric?.bookId ?? ""}
+          options={[{ value: "", label: "Hors livre" }, ...books]}
+        />
         <TextField
+          label="Prix de départ du costume (€)"
+          name="suitPrice"
+          state={state}
+          initial={fabric?.suitPriceCents != null ? String(fabric.suitPriceCents / 100).replace(".", ",") : ""}
+          inputMode="decimal"
+          autoComplete="off"
+          hint="Facultatif. Laissez vide pour ne pas afficher de prix"
+        />
+        <SelectField
           label="Couleur"
+          name="colorName"
+          state={state}
+          initial={fabric?.colorName ?? ""}
+          options={[{ value: "", label: "Non précisée" }, ...FABRIC_COLORS.map((c) => ({ value: c, label: c }))]}
+          hint="Sert au filtre par couleur de l'atelier de création"
+        />
+        <TextField
+          label="Teinte de l'échantillon"
           name="color"
           type="color"
           state={state}

@@ -14,17 +14,18 @@ export const auth0 = isAuthConfigured ? new Auth0Client() : null;
 /** Sans Auth0, l'outil de gestion ne s'ouvre que si DEMO_MODE=true (données fictives). */
 export const isDemoMode = !isAuthConfigured && process.env.DEMO_MODE === "true";
 
-export type Customer = { sub: string; name: string; email: string; demo: boolean };
+/** `verified` : l'adresse e-mail a été vérifiée par Auth0. Sans cela, on ne montre aucune donnée de l'atelier. */
+export type Customer = { sub: string; name: string; email: string; verified: boolean; demo: boolean };
 
 /** Client connecté, ou null. En mode démonstration, renvoie un client fictif. */
 export async function getCustomer(): Promise<Customer | null> {
   if (!auth0) {
-    return isDemoMode ? { sub: "demo|client", name: "Client Démo", email: "client@example.com", demo: true } : null;
+    return isDemoMode ? { sub: "demo|client", name: "Client Démo", email: "client@example.com", verified: false, demo: true } : null;
   }
   const session = await auth0.getSession();
   if (!session) return null;
   const email = session.user.email ?? "";
-  return { sub: session.user.sub, name: session.user.name ?? email, email, demo: false };
+  return { sub: session.user.sub, name: session.user.name ?? email, email, verified: session.user.email_verified === true, demo: false };
 }
 
 /**

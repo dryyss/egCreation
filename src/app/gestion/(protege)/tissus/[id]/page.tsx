@@ -10,7 +10,10 @@ export const metadata: Metadata = { title: "Modifier un tissu" };
 export default async function EditFabricPage({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
-  const fabric = await db.fabric.findUnique({ where: { id } });
+  const [fabric, books] = await Promise.all([
+    db.fabric.findUnique({ where: { id } }),
+    db.book.findMany({ orderBy: { sortOrder: "asc" } }),
+  ]);
   if (!fabric) notFound();
 
   return (
@@ -19,7 +22,7 @@ export default async function EditFabricPage({ params }: { params: Promise<{ id:
         <CardLink href="/gestion/tissus">Retour au catalogue</CardLink>
       </PageHeader>
       <Card className="max-w-3xl">
-        <FabricForm fabric={fabric} />
+        <FabricForm fabric={fabric} books={books.map((b) => ({ value: b.id, label: `${b.name}, ${b.gamme}` }))} />
       </Card>
     </>
   );

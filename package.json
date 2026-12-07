@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:push": "node --env-file-if-exists=.env.local --env-file-if-exists=.env node_modules/prisma/build/index.js db push",
     "db:seed": "node --env-file-if-exists=.env.local --env-file-if-exists=.env --import tsx prisma/seed.ts",
+    "import:catalogue": "node --env-file-if-exists=.env.local --env-file-if-exists=.env --import tsx scripts/import-catalogue.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

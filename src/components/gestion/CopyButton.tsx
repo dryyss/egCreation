@@ -2,7 +2,15 @@
 
 import { useState } from "react";
 
-export function CopyButton({ text, label = "Copier le lien" }: { text: string; label?: string }) {
+export function CopyButton({
+  text,
+  label = "Copier le lien",
+  done = "Lien copié.",
+}: {
+  text: string;
+  label?: string;
+  done?: string;
+}) {
   const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
 
   async function copy() {
@@ -20,7 +28,7 @@ export function CopyButton({ text, label = "Copier le lien" }: { text: string; l
         {label}
       </button>
       <span role="status" className="text-sm text-slate">
-        {status === "copied" ? "Lien copié." : status === "failed" ? "Copie impossible : sélectionnez le lien à la main." : ""}
+        {status === "copied" ? done : status === "failed" ? "Copie impossible : sélectionnez le texte à la main." : ""}
       </span>
     </span>
   );

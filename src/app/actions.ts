@@ -6,6 +6,7 @@ import { getCustomer } from "@/lib/auth0";
 import { PUBLIC_NEEDS, PLACES } from "@/lib/constants";
 import { BOOKING_SLOTS } from "@/lib/site";
 import { isoDay, parisDate } from "@/lib/format";
+import { notifyAtelierOfRequest } from "@/lib/messages";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS_AHEAD = 90;
@@ -98,7 +99,7 @@ export async function bookAppointment(_prev: BookingState, form: FormData): Prom
   }
   const attached = [creation, v.profil].filter(Boolean).join("\n\n") || undefined;
 
-  await db.appointment.create({
+  const appointment = await db.appointment.create({
     data: {
       startsAt: parisDate(v.day, v.time),
       need: v.need,
@@ -111,6 +112,7 @@ export async function bookAppointment(_prev: BookingState, form: FormData): Prom
       creation: attached,
     },
   });
+  await notifyAtelierOfRequest(appointment);
 
   const when = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(
     new Date(`${v.day}T12:00:00Z`),
