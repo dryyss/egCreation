@@ -121,6 +121,18 @@ export function Figure({
             ))}
           </pattern>
         )}
+        {/* Volume : les flancs s'assombrissent, le milieu prend la lumière. */}
+        <linearGradient id={`${uid}-volume`} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0" stopColor="#000" stopOpacity="0.38" />
+          <stop offset="0.3" stopColor="#000" stopOpacity="0" />
+          <stop offset="0.45" stopColor="#fff" stopOpacity="0.07" />
+          <stop offset="0.7" stopColor="#000" stopOpacity="0.04" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.42" />
+        </linearGradient>
+        <linearGradient id={`${uid}-face`} x1="0" x2="1" y1="0" y2="0">
+          <stop offset="0.45" stopColor="#000" stopOpacity="0" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.22" />
+        </linearGradient>
         <pattern id={`${uid}-raye`} width="9" height="9" patternUnits="userSpaceOnUse">
           <rect width="1.4" height="9" fill="#ffffff" opacity="0.32" />
         </pattern>
@@ -134,47 +146,89 @@ export function Figure({
         </pattern>
       </defs>
 
-      {config.sex === "femme" && <path d="M104 70 Q104 22 150 22 Q196 22 196 70 L200 150 L100 150 Z" fill="#241A14" />}
-      <rect x="138" y="100" width="24" height="32" fill={skin} />
-      <circle cx="150" cy="70" r="38" fill={skin} />
-      {config.sex === "homme" && (
-        <path d="M112 66 Q112 30 150 30 Q188 30 188 66 Q170 46 150 48 Q130 46 112 66 Z" fill="#241A14" />
+      {/* Ombre au sol */}
+      <ellipse cx="150" cy="600" rx="104" ry="11" fill="#000" opacity="0.45" />
+
+      {/* Tête : cheveux longs derrière les épaules pour la silhouette féminine */}
+      {config.sex === "femme" && <path d="M115 74 Q112 28 150 28 Q188 28 185 74 L192 152 L108 152 Z" fill="#2A1D15" />}
+      <rect x="139" y="98" width="22" height="34" fill={skin} />
+      <rect x="139" y="98" width="22" height="16" fill="#000" opacity="0.18" />
+      <ellipse cx="121" cy="76" rx="4" ry="7" fill={skin} />
+      <ellipse cx="179" cy="76" rx="4" ry="7" fill={skin} />
+      <ellipse cx="150" cy="72" rx="29" ry="35" fill={skin} />
+      <ellipse cx="150" cy="72" rx="29" ry="35" fill={`url(#${uid}-face)`} />
+      {config.sex === "homme" ? (
+        <path d="M121 70 Q118 34 150 34 Q182 34 179 70 Q172 50 150 50 Q128 50 121 70 Z" fill="#2A1D15" />
+      ) : (
+        <path d="M121 74 Q116 32 150 32 Q184 32 179 74 Q174 48 146 46 Q130 52 121 74 Z" fill="#2A1D15" />
       )}
 
       <g style={{ transform: `scaleX(${scale})`, transformOrigin: "150px 300px" }}>
+        {/* Pantalon, avec son pli et le creux entre les jambes */}
         <polygon points={BODY} style={cloth} />
         <polygon points={BODY} fill={patternFill} />
+        <polygon points={BODY} fill={`url(#${uid}-volume)`} />
+        <path d="M117 346 L115 580 M183 346 L185 580" stroke="#000" strokeOpacity="0.22" strokeWidth="1" fill="none" />
+        <polygon points="86,338 214,338 213,356 87,356" fill="#000" opacity="0.16" />
+
+        {/* Chemise, col et cravate */}
         <polygon points="118,128 182,128 168,250 132,250" fill="#F4F5F7" />
-        {config.neck === "cravate" && <polygon points="144,134 156,134 161,216 150,236 139,216" fill={lining} />}
+        <polygon points="118,128 182,128 168,250 132,250" fill={`url(#${uid}-volume)`} opacity="0.5" />
+        {config.neck === "cravate" && (
+          <>
+            <polygon points="144,134 156,134 161,216 150,236 139,216" fill={lining} />
+            <polygon points="150,134 156,134 161,216 150,236" fill="#000" opacity="0.18" />
+            <polygon points="143,128 157,128 155,142 145,142" fill={lining} />
+            <polygon points="143,128 157,128 155,142 145,142" fill="#000" opacity="0.25" />
+          </>
+        )}
         {config.neck === "noeud" && <polygon points="130,128 150,138 170,128 170,150 150,140 130,150" fill="#0B0D12" />}
+        <path d="M126 122 L150 140 L138 152 L120 130 Z M174 122 L150 140 L162 152 L180 130 Z" fill="#FFFFFF" stroke="#000" strokeOpacity="0.2" strokeWidth="0.8" />
         {vest && <Vest shape={vest.shape} fill={clothFill} button={BUTTONS[config.btn].color ?? fabric.color} />}
+
+        {/* Manches, un ton plus sombre que le buste, avec le poignet de chemise */}
+        <polygon points="52,334 78,338 78,346 51,342" fill="#F4F5F7" />
+        <polygon points="248,334 222,338 222,346 249,342" fill="#F4F5F7" />
         <polygon points={SLEEVE_L} style={cloth} />
         <polygon points={SLEEVE_R} style={cloth} />
         <polygon points={SLEEVE_L} fill={patternFill} />
         <polygon points={SLEEVE_R} fill={patternFill} />
+        <polygon points={SLEEVE_L} fill="#000" opacity="0.2" />
+        <polygon points={SLEEVE_R} fill="#000" opacity="0.26" />
+
+        {/* Veste : tissu, volume, poches et pinces */}
         <path d={JACKET} style={cloth} />
         <path d={JACKET} fill={patternFill} />
+        <path d={JACKET} fill={`url(#${uid}-volume)`} />
+        <path d="M112 232 Q108 288 110 342 M188 232 Q192 288 190 342" stroke="#000" strokeOpacity="0.16" strokeWidth="1" fill="none" />
+        {config.cut !== "smoking" && (
+          <path d="M92 296 L128 293 L128 301 L92 304 Z M208 296 L172 293 L172 301 L208 304 Z" fill="#000" fillOpacity="0.14" stroke="#000" strokeOpacity="0.35" strokeWidth="0.8" />
+        )}
+        {config.cut === "smoking" && (
+          <path d="M94 298 L128 295 M206 298 L172 295" stroke="#000" strokeOpacity="0.45" strokeWidth="1.4" fill="none" />
+        )}
         <polygon points={lapelL} style={lapel} />
         <polygon points={lapelR} style={lapel} />
-        <line x1="150" y1="246" x2="150" y2="344" stroke="#000000" strokeOpacity="0.35" strokeWidth="1.5" />
-        <rect x="176" y="196" width="24" height="5" fill={lining} />
+        <polygon points={lapelR} fill="#000" opacity="0.12" />
+        <line x1="150" y1="246" x2="150" y2="344" stroke="#000000" strokeOpacity="0.4" strokeWidth="1.5" />
+        {/* Pochette */}
+        <path d="M176 198 L200 196 L200 201 L176 203 Z" fill="#000" opacity="0.35" />
+        <path d="M178 198 L184 189 L189 196 L194 188 L199 196 Z" fill={lining} />
         {BUTTON_POINTS[config.cut].map(([x, y]) => (
-          <circle
-            key={`${x}-${y}`}
-            cx={x}
-            cy={y}
-            r="4.5"
-            fill={BUTTONS[config.btn].color ?? fabric.color}
-            stroke="#000"
-            strokeOpacity="0.4"
-          />
+          <g key={`${x}-${y}`}>
+            <circle cx={x} cy={y + 0.8} r="4.6" fill="#000" opacity="0.35" />
+            <circle cx={x} cy={y} r="4.2" fill={BUTTONS[config.btn].color ?? fabric.color} stroke="#000" strokeOpacity="0.45" />
+            <circle cx={x - 1.2} cy={y - 1.2} r="1.3" fill="#fff" opacity="0.3" />
+          </g>
         ))}
       </g>
 
-      <circle cx="62" cy="350" r="11" fill={skin} />
-      <circle cx="238" cy="350" r="11" fill={skin} />
-      <ellipse cx="114" cy="592" rx="30" ry="11" fill="#050608" />
-      <ellipse cx="186" cy="592" rx="30" ry="11" fill="#050608" />
+      <ellipse cx="63" cy="352" rx="9.5" ry="12" fill={skin} />
+      <ellipse cx="237" cy="352" rx="9.5" ry="12" fill={skin} />
+      {/* Souliers */}
+      <path d="M86 584 Q84 598 96 600 L140 600 Q146 592 138 584 Z" fill="#0B0A09" />
+      <path d="M214 584 Q216 598 204 600 L160 600 Q154 592 162 584 Z" fill="#0B0A09" />
+      <path d="M92 590 Q110 586 132 590 M208 590 Q190 586 168 590" stroke="#fff" strokeOpacity="0.18" strokeWidth="1.2" fill="none" />
     </svg>
   );
 }

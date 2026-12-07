@@ -186,8 +186,8 @@ export function Configurator({
         : "";
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 lg:flex-row lg:gap-6 lg:p-6">
-      <nav aria-label="Étapes de la création" className="flex min-w-0 flex-col gap-2 lg:w-60 lg:shrink-0">
+    <div className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col gap-4 p-4 lg:flex-row lg:items-start lg:gap-6 lg:p-6">
+      <nav aria-label="Étapes de la création" className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-6 lg:w-60 lg:shrink-0">
         <p className="eyebrow py-1 text-silver lg:pb-2">Votre création</p>
         <div className="-m-1 flex gap-2 overflow-x-auto p-1 lg:flex-col lg:overflow-visible">
           {tabs.map(([id, label], i) => (
@@ -210,18 +210,26 @@ export function Configurator({
         </div>
       </nav>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-4 md:flex-row lg:gap-6">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 md:flex-row md:items-start lg:gap-6">
         <section
           aria-label="Aperçu"
-          className="flex min-w-0 flex-col items-center gap-4 border border-line bg-ink p-4 md:flex-2 lg:p-6"
+          className="flex min-w-0 flex-col items-center gap-5 border border-line bg-[radial-gradient(ellipse_at_50%_30%,#3b352b_0%,#1d1a16_52%,#131210_100%)] p-4 md:sticky md:top-6 md:flex-2 lg:p-6"
         >
           <Figure
             config={config}
             fabric={fabric}
             lapel={lapel}
             vest={vest}
-            className="h-[38vh] min-h-60 w-auto max-w-full md:h-auto md:w-full md:max-w-80"
+            className="h-[42vh] min-h-64 w-auto max-w-full drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)] md:h-[min(62vh,600px)]"
           />
+          <div className="flex flex-col items-center gap-1 text-center">
+            <p className="font-serif text-2xl leading-tight">{fabric.name}</p>
+            <p className={groupLabel}>
+              {[CUTS[config.cut].label, lapel ? `revers ${lapel.name.toLowerCase()}` : null, vest ? "trois-pièces" : null]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+          </div>
           <div className="grid w-full grid-cols-3 gap-3 lg:gap-6">
             {stats(config, fabric).map((s) => (
               <div key={s.label} className="flex flex-col gap-1.5">
@@ -238,7 +246,7 @@ export function Configurator({
         </section>
 
         <div className="flex min-w-0 flex-col gap-4 md:flex-3 lg:gap-5">
-          <section className="flex flex-1 flex-col gap-5 border border-line bg-ink p-4 lg:p-6">
+          <section className="flex flex-col gap-5 border border-line bg-ink p-4 lg:p-6">
             {tab === "perso" && (
               <>
                 <h2 className="text-3xl lg:text-[34px]">Votre personnage</h2>
@@ -368,8 +376,8 @@ export function Configurator({
                 </div>
                 {shown.length > 0 ? (
                   // Le défilement est porté par l'enveloppe : dans la grille elle-même, les rangées s'écraseraient.
-                  <div className="max-h-[340px] overflow-y-auto p-1">
-                  <div className="grid grid-cols-5 gap-2.5 sm:grid-cols-6">
+                  <div className="max-h-[320px] overflow-y-auto p-1 [scrollbar-color:var(--color-edge)_transparent] [scrollbar-width:thin]">
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2.5">
                     {shown.map((f) => (
                       <button
                         key={f.id}
@@ -398,13 +406,13 @@ export function Configurator({
                 )}
                 <div className="flex items-center gap-4 border-t border-line pt-4">
                   <div
-                    className="relative size-20 shrink-0 overflow-hidden border border-edge"
+                    className="relative size-24 shrink-0 overflow-hidden border border-gold"
                     style={fabric.image ? { backgroundColor: fabric.color } : fabricSwatchStyle(fabric.color, fabric.pattern)}
                   >
-                    {fabric.image && <Image src={fabric.image} alt="" fill sizes="80px" className="object-cover" />}
+                    {fabric.image && <Image src={fabric.image} alt="" fill sizes="96px" className="object-cover" />}
                   </div>
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <p className="text-xl font-medium">{fabric.name}</p>
+                    <p className="font-serif text-2xl leading-tight">{fabric.name}</p>
                     <p className={groupLabel}>
                       {[fabric.book, `gamme ${fabric.gamme}`, patternLabel(fabric.pattern).toLowerCase()].filter(Boolean).join(", ")}
                     </p>

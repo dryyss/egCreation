@@ -20,8 +20,8 @@ export function FabricVideo() {
   }
 
   return (
-    <div className="relative mx-auto w-full max-w-[400px] pr-3 sm:pr-4">
-      <div aria-hidden="true" className="absolute top-3 right-0 bottom-0 left-3 border border-gold/60 sm:top-4 sm:left-4" />
+    <div className="relative mx-auto w-full max-w-[480px] pr-3 sm:pr-4">
+      <div aria-hidden="true" className="absolute top-3 right-0 bottom-0 left-3 border border-gold sm:top-4 sm:left-4" />
       <video
         ref={ref}
         muted
@@ -32,7 +32,7 @@ export function FabricVideo() {
         aria-label="De l'eau versée sur plusieurs tissus de costume : elle perle et glisse sans les mouiller"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        className="relative aspect-[3/4] w-full bg-panel object-cover"
+        className="relative aspect-[3/4] w-full bg-panel object-cover shadow-[0_30px_80px_rgba(0,0,0,0.55)]"
       >
         <source src="/videos/tissus-deperlants.mp4" type="video/mp4" />
       </video>

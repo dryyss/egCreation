@@ -162,6 +162,48 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </dl>
         </section>
 
+        {/* Les tissus en vidéo */}
+        <section id="tissus" className="relative overflow-hidden bg-night text-white">
+          {/* Halo : la même image, très floue, donne sa couleur à toute la section. */}
+          <Image
+            src="/videos/tissus-deperlants.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            aria-hidden="true"
+            className="scale-125 object-cover opacity-35 blur-3xl"
+          />
+          <div className="relative mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-20 sm:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:py-32">
+            <FabricVideo />
+            <div className="flex flex-col gap-7">
+              <p className="eyebrow text-gold">Les tissus de la maison</p>
+              <h2 className="text-[44px] leading-[1.05] sm:text-6xl xl:text-[68px]">
+                Une laine qui ne craint pas <em>l'averse</em>
+              </h2>
+              <p className="max-w-[540px] text-lg leading-relaxed text-silver">
+                Parmi les tissus de la maison, des laines déperlantes : l'eau perle et glisse au lieu de pénétrer la
+                fibre. Une averse en sortant du bureau, un verre renversé au vin d'honneur, et le costume reste net.
+              </p>
+              <dl className="grid max-w-[540px] grid-cols-3 gap-4 border-y border-line py-6">
+                {[
+                  [fabricCount > 1 ? String(fabricCount) : "2", fabricCount > 1 ? "tissus à découvrir en ligne" : "livres de tissus à l'atelier"],
+                  ["150 et 180", "laines Super, fines et souples"],
+                  ["Déperlant", "l'eau perle et glisse sur la laine"],
+                ].map(([n, label]) => (
+                  <div key={label} className="flex flex-col-reverse justify-end gap-1.5">
+                    <dt className="text-[14px] leading-snug text-silver">{label}</dt>
+                    <dd className="font-serif text-[28px] leading-none text-gold sm:text-4xl">{n}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="flex flex-wrap gap-3">
+                <Link href="/atelier" className="btn btn-gold min-h-14 px-6">Choisir mon tissu</Link>
+                <Link href="#rdv" className="btn btn-ghost min-h-14 px-6">Les voir à l'atelier</Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Le sur-mesure */}
         <section id="sur-mesure" className="mx-auto flex max-w-[1200px] flex-col gap-14 px-6 py-16 sm:py-24 lg:py-32">
           <div className="flex max-w-[680px] flex-col gap-4">
@@ -184,28 +226,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             Le prix dépend uniquement du tissu choisi : laine Super 120, 150 ou 180, lin, tissus de grandes maisons.
             Toutes les étapes de fabrication sont suivies par l'atelier, de la prise de mesures à la livraison.
           </p>
-        </section>
-
-        {/* Les tissus en vidéo */}
-        <section id="tissus" className="bg-mist">
-          <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 py-16 sm:py-24 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20">
-            <FabricVideo />
-            <div className="flex max-w-[560px] flex-col gap-5">
-              <p className="eyebrow text-slate">Les tissus</p>
-              <h2 className="text-4xl leading-[1.1] sm:text-5xl">
-                Une laine qui ne craint pas <em>l'averse</em>
-              </h2>
-              <p className="text-[17px] leading-relaxed text-body">
-                Parmi les tissus de la maison, des laines déperlantes : l'eau perle et glisse au lieu de pénétrer la
-                fibre. Une averse en sortant du bureau, un verre renversé au vin d'honneur, et le costume reste net.
-              </p>
-              <p className="text-[17px] leading-relaxed text-body">
-                {fabricCount > 1 ? `${fabricCount} tissus sont` : "La collection est"} à découvrir en ligne, en laine
-                Super 150 et Super 180. Eric vous les présente au rendez-vous, liasses en main.
-              </p>
-              <Link href="/atelier" className="link self-start py-2 text-[17px]">Voir les tissus dans l'atelier de création</Link>
-            </div>
-          </div>
         </section>
 
         {/* Conseil et atelier de création */}
