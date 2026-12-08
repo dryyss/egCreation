@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { Logo } from "./Header";
+import { Logo } from "./Logo";
 
 export function Footer() {
   return (

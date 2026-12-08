@@ -1,39 +1,38 @@
 import Link from "next/link";
 import type { Customer } from "@/lib/auth0";
+import { Logo } from "@/components/site/Logo";
 
 const link = "py-3 text-gold underline underline-offset-4 hover:text-white";
 
 /** En-tête commun à l'atelier de création et à l'espace client. */
 export function AtelierHeader({ customer, current }: { customer: Customer; current: "atelier" | "espace" }) {
-  return (
-    <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-3 lg:px-6 lg:py-4">
-      <Link href="/" className="py-2 font-serif text-[26px] text-white">
-        E-G <span className="text-gold">Création</span>
+  const links = (
+    <>
+      <span className="max-w-64 truncate py-2 text-silver">{customer.name}</span>
+      <Link href={current === "atelier" ? "/mon-espace" : "/atelier"} className={link}>
+        {current === "atelier" ? "Mes créations" : "Atelier de création"}
       </Link>
-      <p className="eyebrow text-silver">
+      <Link href="/" className={link}>Retour au site</Link>
+      {!customer.demo && <a href="/auth/logout" className={link}>Se déconnecter</a>}
+    </>
+  );
+  return (
+    <header className="relative z-30 flex shrink-0 items-center justify-between gap-3 border-b border-line bg-night px-4 py-1 lg:px-6 lg:py-3">
+      <Link href="/" aria-label="E-G Création, accueil" className="py-2">
+        <Logo className="h-9" />
+      </Link>
+      <p className="eyebrow hidden text-silver sm:block">
         {current === "atelier" ? "Atelier de création" : "Mes créations"}
       </p>
-      <nav aria-label="Espace client" className="flex flex-wrap items-center gap-x-6 text-base">
-        <span className="max-w-[16rem] truncate py-3 text-silver">{customer.name}</span>
-        {current === "atelier" ? (
-          <Link href="/mon-espace" className={link}>
-            Mes créations
-          </Link>
-        ) : (
-          <Link href="/atelier" className={link}>
-            Atelier de création
-          </Link>
-        )}
-        <Link href="/" className={link}>
-          Retour au site
-        </Link>
-        {!customer.demo && (
-          // Lien classique : la déconnexion passe par la route Auth0, sans préchargement.
-          <a href="/auth/logout" className={link}>
-            Se déconnecter
-          </a>
-        )}
+      <nav aria-label="Espace client" className="hidden items-center gap-x-6 text-base lg:flex">
+        {links}
       </nav>
+      <details className="lg:hidden">
+        <summary className="cursor-pointer py-3 text-sm text-gold">Mon espace</summary>
+        <nav aria-label="Espace client" className="absolute top-full right-0 flex min-w-48 flex-col border border-line bg-night px-5 py-2 shadow-lg">
+          {links}
+        </nav>
+      </details>
     </header>
   );
 }

@@ -2,26 +2,27 @@
 
 /*
   Charte E-G Création : esprit maison de couture.
-  Ivoire chaud, noir profond, bronze champagne en accent unique, filets fins, angles droits.
-  Titres en didone fine (Bodoni Moda) avec italiques, texte en grotesque légère (Hanken Grotesk).
+  Palette officielle : charbon, bordeaux, ivoire, laiton, crème. Filets fins, angles droits.
+  Titres en Cormorant Garamond avec italiques, texte en grotesque légère (Hanken Grotesk).
 */
 @theme {
-  --color-night: #0e0d0b; /* bandeaux, fond de l'atelier */
-  --color-ink: #171512; /* noir chaud : fonds sombres, texte */
-  --color-panel: #1f1c18; /* cartes sur fond sombre */
-  --color-line: #332f29; /* filets sur fond sombre */
+  --color-night: #1a1513; /* bandeaux, fond de l'atelier */
+  --color-ink: #29221f; /* noir chaud : fonds sombres, texte */
+  --color-panel: #332b27; /* cartes sur fond sombre */
+  --color-line: #463c37; /* filets sur fond sombre */
   --color-edge: #7a7469; /* bordure de bouton sur fond sombre */
-  --color-gold: #c2a36b; /* bronze champagne : accent, appels à l'action */
+  --color-gold: #b69a72; /* bronze champagne : accent, appels à l'action */
   --color-navy: #24314a; /* bleu nuit : liens et statuts sur fond clair */
   --color-silver: #cdc7ba; /* texte secondaire sur fond sombre */
-  --color-paper: #f7f3ec; /* ivoire : fond des pages claires */
-  --color-mist: #efe9de; /* sable : sections claires alternées */
-  --color-rule: #ddd5c6; /* filets sur fond clair */
+  --color-paper: #f8f5ef; /* ivoire : fond des pages claires */
+  --color-mist: #eae2d5; /* sable : sections claires alternées */
+  --color-rule: #dbd1c1;
+  --color-bordeaux: #552b35; /* bordeaux : accent sur fond clair, bandeaux */ /* filets sur fond clair */
   --color-field: #a39b8c; /* bordure de champ */
   --color-slate: #5e584e; /* texte secondaire sur fond clair */
   --color-body: #45403a; /* paragraphes sur fond clair */
 
-  --font-serif: var(--font-display), "Didot", "Bodoni MT", Georgia, serif;
+  --font-serif: var(--font-display), "Cormorant Garamond", Garamond, Georgia, serif;
   --font-sans: var(--font-text), system-ui, sans-serif;
 }
 
@@ -47,6 +48,10 @@
   h2 em,
   h3 em {
     font-style: italic;
+    color: var(--color-bordeaux);
+  }
+  /* Sur fond sombre, l'italique passe au laiton. */
+  .text-white :is(h1, h2, h3) em {
     color: var(--color-gold);
   }
   ::selection {
@@ -95,14 +100,14 @@
     color: var(--color-ink);
   }
   .btn-gold:hover {
-    background: #d3b987;
+    background: #c7ad88;
   }
   .btn-ink {
     background: var(--color-ink);
     color: #fff;
   }
   .btn-ink:hover {
-    background: #2c2822;
+    background: #3a312d;
   }
   .btn-outline {
     border: 1px solid var(--color-ink);

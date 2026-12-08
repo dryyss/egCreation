@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L’atelier — Carnet photographique</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #17171a; color: #f0e9dd; font: 1rem/1.5 Georgia, serif }
+  main { max-width: 76rem; margin: auto; padding: clamp(1rem, 3vw, 3rem) }
+  h1, h2 { font-weight: normal; line-height: 1.15 }
+  h1 { margin: 0 0 .4em; font-size: clamp(2.2rem, 5vw, 4.5rem) }
+  h2 { margin: 2em 0 .6em }
+  p, figcaption { color: #d3c9b9 }
+  a { color: inherit; text-underline-offset: .2em }
+  a:focus-visible { outline: 2px solid #e6d0a6; outline-offset: 3px }
+  figure { margin: 0 }
+  img { width: 100%; height: auto; display: block }
+  figcaption { padding: .5em 0 1em }
+  .cadre { display: block; overflow: hidden }
+  .cadre img { transform-origin: 77% 47% }
+  @media (prefers-reduced-motion: no-preference) {
+    .cadre img { animation: approche 12s ease-in-out both }
+    @keyframes approche { from { transform: scale(1) } to { transform: scale(1.045) } }
+  }
+  .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem }
+  .grille a { display: block }
+</style>
+<main>
+  <h1>Carnet de l’atelier</h1>
+  <p>18 photographies d’ambiance · Paris, 8<sup>e</sup> arrondissement</p>
+  <figure>
+    <a class="cadre" href="01-banniere-atelier-bordeaux.webp"><img src="01-banniere-atelier-bordeaux.webp" width="1024" height="576" alt="Veste bordeaux en cours de montage sur un buste, devant la boiserie sombre."></a>
+    <figcaption>01 · L’atelier — bannière animée. Sélectionnez une photo pour ouvrir sa version fixe.</figcaption>
+  </figure>
+  <h2>Les gestes et les lieux · 16:9</h2>
+  <div class="grille">
+    <a href="02-mesure-laine-rayee.webp"><img loading="lazy" src="02-mesure-laine-rayee.webp" alt="">02 · Prendre la mesure</a>
+    <a href="03-rouleaux-de-drap.webp"><img loading="lazy" src="03-rouleaux-de-drap.webp" alt="">03 · Les rouleaux de drap</a>
+    <a href="04-pile-de-tissus.webp"><img loading="lazy" src="04-pile-de-tissus.webp" alt="">04 · Les étoffes pliées</a>
+    <a href="05-outils-de-coupe.webp"><img loading="lazy" src="05-outils-de-coupe.webp" alt="">05 · La table de coupe</a>
+    <a href="06-trace-a-la-craie.webp"><img loading="lazy" src="06-trace-a-la-craie.webp" alt="">06 · Le tracé à la craie</a>
+    <a href="07-boutonniere-main.webp"><img loading="lazy" src="07-boutonniere-main.webp" alt="">07 · La boutonnière à la main</a>
+    <a href="08-paris-au-crepuscule.webp"><img loading="lazy" src="08-paris-au-crepuscule.webp" alt="">08 · Paris au crépuscule</a>
+    <a href="09-mur-echantillons.webp"><img loading="lazy" src="09-mur-echantillons.webp" alt="">09 · Le mur d’échantillons</a>
+  </div>
+  <h2>Les détails et l’essayage · 4:5</h2>
+  <div class="grille">
+    <a href="10-revers-marine.webp"><img loading="lazy" src="10-revers-marine.webp" alt="">10 · Revers marine et pochette</a>
+    <a href="11-noeud-papillon-ivoire.webp"><img loading="lazy" src="11-noeud-papillon-ivoire.webp" alt="">11 · Nœud papillon et œillet ivoire</a>
+    <a href="12-veste-femme-ivoire.webp"><img loading="lazy" src="12-veste-femme-ivoire.webp" alt="">12 · L’épaule de la veste ivoire</a>
+    <a href="13-cabine-essayage.webp"><img loading="lazy" src="13-cabine-essayage.webp" alt="">13 · La cabine d’essayage</a>
+    <a href="14-doublure-bordeaux.webp"><img loading="lazy" src="14-doublure-bordeaux.webp" alt="">14 · La doublure bordeaux</a>
+  </div>
+  <h2>Les matières · 1:1</h2>
+  <div class="grille">
+    <a href="15-laine-marine-rayee.webp"><img loading="lazy" src="15-laine-marine-rayee.webp" alt="">15 · Laine marine à rayures</a>
+    <a href="16-flanelle-grise.webp"><img loading="lazy" src="16-flanelle-grise.webp" alt="">16 · Flanelle grise</a>
+    <a href="17-prince-de-galles.webp"><img loading="lazy" src="17-prince-de-galles.webp" alt="">17 · Prince-de-galles</a>
+    <a href="18-boutons-en-corne.webp"><img loading="lazy" src="18-boutons-en-corne.webp" alt="">18 · Boutons en corne</a>
+  </div>
+</main>
+</html>

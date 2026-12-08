@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
+import { Logo } from "./Logo";
 
 const NAV = [
   { href: "/#sur-mesure", label: "Sur-mesure" },
@@ -9,20 +9,6 @@ const NAV = [
   { href: "/mariage", label: "Mariage" },
   { href: "/retouches", label: "Retouches" },
 ];
-
-export function Logo({ className = "h-11 sm:h-14" }: { className?: string }) {
-  return (
-    <Image
-      src="/images/logo-eg-creation.png"
-      alt="E-G Création"
-      width={535}
-      height={327}
-      priority
-      // Le logo est noir sur fond transparent : inversé pour les fonds sombres.
-      className={`${className} w-auto invert`}
-    />
-  );
-}
 
 export function Header() {
   return (
@@ -38,7 +24,7 @@ export function Header() {
           </a>
         </div>
       </div>
-      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-4">
+      <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-3 gap-y-3 px-6 py-4 sm:gap-x-8">
         <Link href="/" aria-label="E-G Création, accueil">
           <Logo />
         </Link>

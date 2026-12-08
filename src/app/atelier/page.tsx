@@ -156,9 +156,9 @@ export default async function AtelierPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-night text-white lg:h-screen">
+    <div className="flex h-svh min-h-168 flex-col bg-night text-white lg:min-h-120">
       <AtelierHeader customer={customer} current="atelier" />
-      <main className="flex flex-1 flex-col lg:min-h-0">
+      <main className="flex min-h-0 flex-1 flex-col">
         <h1 className="sr-only">Atelier de création</h1>
         <Configurator fabrics={fabrics} lapels={lapels} vests={vests} initial={initial} creation={creation} />
       </main>

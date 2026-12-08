@@ -2,14 +2,17 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Vidéo muette en boucle. Elle ne démarre pas seule si le visiteur a demandé moins d'animations. */
+/** Vidéo muette qui démarre seule et tourne en boucle ; le bouton permet de la mettre en pause. */
 export function FabricVideo() {
   const ref = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    ref.current?.play().catch(() => {});
+    const video = ref.current;
+    if (!video) return;
+    // L'autoplay natif peut commencer avant que React n'écoute l'événement play.
+    setPlaying(!video.paused && !video.ended);
+    if (video.paused) video.play().catch(() => {});
   }, []);
 
   function toggle() {
@@ -24,10 +27,11 @@ export function FabricVideo() {
       <div aria-hidden="true" className="absolute top-3 right-0 bottom-0 left-3 border border-gold sm:top-4 sm:left-4" />
       <video
         ref={ref}
+        autoPlay
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="auto"
         poster="/videos/tissus-deperlants.jpg"
         aria-label="De l'eau versée sur plusieurs tissus de costume : elle perle et glisse sans les mouiller"
         onPlay={() => setPlaying(true)}
