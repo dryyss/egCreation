@@ -4,7 +4,6 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ModelsGrid } from "@/components/site/ModelsGrid";
 import { BookingForm } from "@/components/site/BookingForm";
-import { HeroSlideshow } from "@/components/site/HeroSlideshow";
 import { FabricVideo } from "@/components/site/FabricVideo";
 import { db } from "@/lib/db";
 import { getCustomer } from "@/lib/auth0";
@@ -75,6 +74,13 @@ const GALLERY = [
 
 type Search = { creation?: string; modele?: string };
 
+// Images d'ambiance des trois étapes : le tracé, la prise de mesures, l'essayage.
+const STEP_IMAGES = [
+  "/ambiance/06-trace-a-la-craie.webp",
+  "/ambiance/02-mesure-laine-rayee.webp",
+  "/ambiance/13-cabine-essayage.webp",
+];
+
 export default async function Home({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
   // Mur de tissus : 16 échantillons pris à intervalles réguliers dans tout le catalogue en ligne,
@@ -139,9 +145,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
       <Header />
       <main>
         {/* Ouverture */}
-        <section className="bg-ink text-white">
-          <div className="mx-auto grid max-w-[1200px] items-center gap-12 px-6 pt-10 pb-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:pt-16 lg:pb-24 xl:gap-20">
-            <div className="flex flex-col gap-7">
+        <section className="relative isolate overflow-hidden bg-night text-white">
+          <Image
+            src="/ambiance/01-banniere-atelier-bordeaux.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="-z-10 object-cover object-[80%_50%]"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 bg-night/75 lg:bg-transparent lg:bg-linear-to-r lg:from-night lg:via-night/80 lg:to-transparent"
+          />
+          <div className="mx-auto flex max-w-[1200px] flex-col justify-center px-6 pt-12 pb-16 lg:min-h-[min(80vh,760px)] lg:py-24">
+            <div className="flex max-w-[640px] flex-col gap-7">
               <p className="eyebrow text-gold">Tailleur et retoucheur depuis 40 ans</p>
               <h1 className="text-[40px] leading-[1.08] sm:text-6xl lg:text-[56px] xl:text-[72px]">
                 Votre costume sur mesure, <em>à l'atelier</em> ou chez vous.
@@ -150,12 +168,13 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 Costumes, smokings et chemises pour hommes et femmes. Deux rendez-vous suffisent : la prise de mesures,
                 puis l'essayage.
               </p>
-              <div className="flex pt-2 max-sm:flex-col">
+              <div className="flex flex-wrap gap-3 pt-2 max-sm:flex-col">
                 <Link href="#rdv" className="btn btn-gold min-h-14 px-6">Réserver ma prise de mesures</Link>
+                <Link href="#modeles" className="btn btn-ghost min-h-14 px-6">Voir les modèles</Link>
               </div>
               <Link
                 href="/conseil"
-                className="group mt-4 flex max-w-[560px] items-center gap-5 border border-gold bg-gold/10 p-5 transition-colors hover:bg-gold/20 sm:p-6"
+                className="group mt-4 flex max-w-[560px] items-center gap-5 border border-gold bg-night/60 p-5 backdrop-blur-sm transition-colors hover:bg-night/80 sm:p-6"
               >
                 <span className="flex flex-col gap-2">
                   <span className="eyebrow text-gold">Nouveau : le conseiller en ligne</span>
@@ -171,20 +190,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 </span>
               </Link>
             </div>
-            <HeroSlideshow />
           </div>
         </section>
 
-        {/* Chiffres */}
-        <section aria-label="L'atelier en quelques chiffres" className="border-b border-rule">
-          <dl className="mx-auto grid max-w-[1200px] grid-cols-2 gap-x-5 gap-y-8 px-6 py-12 sm:gap-x-8 lg:grid-cols-4">
-            {FIGURES.map(([n, label]) => (
-              <div key={n} className="flex flex-col-reverse justify-end gap-1 border-l border-gold pl-4 sm:pl-5">
-                <dt className="text-[15px] text-slate">{label}</dt>
-                <dd className="font-serif text-[26px] leading-tight sm:text-4xl sm:whitespace-nowrap">{n}</dd>
-              </div>
-            ))}
-          </dl>
+        {/* La maison en chiffres */}
+        <section aria-label="L'atelier en quelques chiffres" className="grid border-b border-rule lg:grid-cols-2">
+          <div className="relative min-h-[280px] lg:min-h-[460px]">
+            <Image src="/ambiance/07-boutonniere-main.webp" alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          </div>
+          <div className="flex flex-col justify-center gap-10 px-6 py-14 lg:px-16">
+            <div className="flex flex-col gap-4">
+              <p className="eyebrow text-slate">La maison</p>
+              <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+                Quarante ans <em>de métier</em>
+              </h2>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-8">
+              {FIGURES.map(([n, label]) => (
+                <div key={n} className="flex flex-col-reverse justify-end gap-1 border-l border-gold pl-4 sm:pl-5">
+                  <dt className="text-[15px] text-slate">{label}</dt>
+                  <dd className="font-serif text-[26px] leading-tight sm:text-4xl">{n}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </section>
 
         {/* Les tissus en vidéo */}
@@ -239,7 +268,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           </div>
           <ol className="grid gap-x-10 gap-y-12 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-3 border-t border-ink pt-6">
+              <li key={s.title} className="flex flex-col gap-3">
+                <div className="relative mb-3 aspect-[4/3]">
+                  <Image src={STEP_IMAGES[i]} alt="" fill sizes="(min-width: 768px) 380px, 100vw" className="object-cover" />
+                </div>
                 <span aria-hidden="true" className="font-serif text-5xl text-gold italic">{i + 1}</span>
                 <p className="eyebrow text-slate">{s.when}</p>
                 <h3 className="text-[28px] leading-tight">{s.title}</h3>
@@ -392,25 +424,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </section>
 
         {/* Rendez-vous */}
-        <section id="rdv" className="mx-auto grid max-w-[1200px] gap-14 px-6 py-24 lg:grid-cols-[0.8fr_1.2fr] lg:py-32">
-          <div className="flex flex-col gap-6">
-            <p className="eyebrow text-slate">À l'atelier ou chez vous</p>
-            <h2 className="text-4xl leading-[1.1] sm:text-5xl">
+        <section id="rdv" className="relative isolate overflow-hidden bg-night text-white">
+          <Image src="/ambiance/08-paris-au-crepuscule.webp" alt="" fill sizes="100vw" className="-z-10 object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-night/70 lg:bg-transparent lg:bg-linear-to-r lg:from-night lg:via-night/70 lg:to-transparent" />
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 py-20 lg:py-28">
+            <p className="eyebrow text-gold">À l'atelier ou chez vous</p>
+            <h2 className="text-4xl leading-[1.1] sm:text-6xl">
               Prendre <em>rendez-vous</em>
             </h2>
-            <p className="text-lg leading-relaxed text-body">
+            <p className="max-w-[520px] text-lg leading-relaxed text-silver">
               Choisissez un créneau, à l'atelier ou chez vous. Eric vous rappelle pour confirmer le rendez-vous.
             </p>
-            <address className="border-t border-rule pt-6 text-[17px] leading-loose text-body not-italic">
-              {site.street}, {site.postalCode} {site.city}
-              <br />
-              {site.hours}
-              <br />
-              <a href={site.phoneHref} className="link">{site.phone}</a>
-              <br />
-              <a href={`mailto:${site.email}`} className="link">{site.email}</a>
-            </address>
           </div>
+        </section>
+        <section className="mx-auto grid max-w-[1200px] gap-14 px-6 py-16 lg:grid-cols-[0.8fr_1.2fr] lg:py-24">
+          <address className="self-start border-t border-rule pt-6 text-[17px] leading-loose text-body not-italic">
+            {site.street}, {site.postalCode} {site.city}
+            <br />
+            {site.hours}
+            <br />
+            <a href={site.phoneHref} className="link">{site.phone}</a>
+            <br />
+            <a href={`mailto:${site.email}`} className="link">{site.email}</a>
+          </address>
           <BookingForm
             minDay={isoDay(new Date(Date.now() + 86_400_000))}
             maxDay={isoDay(new Date(Date.now() + 90 * 86_400_000))}
