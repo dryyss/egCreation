@@ -126,6 +126,8 @@ export type AtelierFabric = {
   book: string | null;
   family: string;
   gamme: string;
+  /** Prix de départ du costume dans ce tissu, s'il est renseigné. */
+  priceCents: number | null;
   formal: number;
   light: number;
   bold: number;

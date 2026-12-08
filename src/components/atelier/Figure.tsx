@@ -68,6 +68,7 @@ export function Figure({
   lapel: lapelStyle,
   vest,
   className,
+  style,
 }: {
   config: Config;
   fabric: AtelierFabric;
@@ -75,6 +76,7 @@ export function Figure({
   lapel?: AtelierStyle | null;
   vest?: AtelierStyle | null;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   // Identifiants de motifs uniques, débarrassés des caractères qui gêneraient url(#…).
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -105,7 +107,7 @@ export function Figure({
   const lapelR = widen(LAPEL_POINTS[shape][1], 1, k);
 
   return (
-    <svg viewBox="0 0 300 620" role="img" aria-label="Aperçu du personnage et de son costume" className={className}>
+    <svg viewBox="0 0 300 620" role="img" aria-label="Aperçu du personnage et de son costume" className={className} style={style}>
       <defs>
         {photo && (
           // Pavage miroir : chaque carreau est retourné par rapport à son voisin, les raccords ne se voient pas.

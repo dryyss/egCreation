@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
-import { FABRIC_PATTERNS, fabricSwatchStyle, fabricThumb } from "@/lib/constants";
+import { FABRIC_PATTERNS, fabricSwatchStyle } from "@/lib/constants";
+import { euros } from "@/lib/format";
 import { saveCreation } from "@/app/atelier/actions";
 import { Figure } from "./Figure";
 import {
@@ -34,14 +35,62 @@ import {
 } from "./options";
 
 const TABS = [
-  ["perso", "Personnage"],
-  ["coupe", "Coupe"],
   ["tissu", "Tissu"],
+  ["coupe", "Coupe"],
   ["revers", "Revers"],
   ["gilet", "Gilet"],
   ["details", "Détails"],
+  ["perso", "Silhouette"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+
+const ZOOMS = [1, 1.6, 2.3];
+const HISTORY_MAX = 50;
+
+const ICONS = {
+  undo: "M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3",
+  redo: "m15 7 5 5-5 5M20 12H9a5 5 0 0 0 0 10h3",
+  reset: "M4 4v6h6M20 20v-6h-6M5.5 15a7 7 0 0 0 12 2.5L20 14M4 10l2.5-3.5a7 7 0 0 1 12 2.5",
+  zoomIn: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-5-5M11 8v6M8 11h6",
+  zoomOut: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM21 21l-5-5M8 11h6",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  dice: "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01",
+  check: "m5 12 5 5 9-10",
+} as const;
+
+function Icon({ name }: { name: keyof typeof ICONS }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}
+
+/** Bouton d'outil de l'aperçu, sur fond clair. */
+function Tool({
+  icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: keyof typeof ICONS;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="flex size-11 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-ink/10 disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
 
 const patternLabel = (pattern: string) => (FABRIC_PATTERNS as Record<string, string>)[pattern] ?? pattern;
 /** Valeurs distinctes d'une liste, dans leur ordre d'apparition. */
@@ -81,8 +130,13 @@ export function Configurator({
   /** Création rouverte ; `title` vide si le titre suit encore la proposition par défaut. */
   creation: { id: string; title: string } | null;
 }) {
-  const [config, setConfig] = useState(initial);
+  // Historique des choix, pour annuler et rétablir.
+  const [history, setHistory] = useState({ past: [] as Config[], present: initial, future: [] as Config[] });
+  const config = history.present;
   const [tab, setTab] = useState<Tab>("tissu");
+  const [zoom, setZoom] = useState(0);
+  const [showFilters, setShowFilters] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [book, setBook] = useState("tous");
   const [color, setColor] = useState("");
   const [pattern, setPattern] = useState("");
@@ -98,7 +152,20 @@ export function Configurator({
   const [savedSnapshot, setSavedSnapshot] = useState(creation ? snapshot : null);
 
   const fabric = fabrics.find((f) => f.id === config.fabricId) ?? fabrics[0];
-  const set = (patch: Partial<Config>) => setConfig((c) => ({ ...c, ...patch }));
+  const set = (patch: Partial<Config>) =>
+    setHistory((h) => ({
+      past: [...h.past, h.present].slice(-HISTORY_MAX),
+      present: { ...h.present, ...patch },
+      future: [],
+    }));
+  const undo = () =>
+    setHistory((h) =>
+      h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h,
+    );
+  const redo = () =>
+    setHistory((h) =>
+      h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h,
+    );
   // Les filtres proposent ce qui existe dans le livre choisi, et se combinent.
   const books = distinct(fabrics.map((f) => f.book));
   const inBook = fabrics.filter((f) => book === "tous" || f.book === book);
@@ -109,6 +176,7 @@ export function Configurator({
     (f) => (!color || f.colorName === color) && (!pattern || f.pattern === pattern) && (!gamme || f.gamme === gamme),
   );
   const filtered = shown.length !== fabrics.length;
+  const activeFilters = [book !== "tous", color, pattern, gamme].filter(Boolean).length;
   function resetFilters() {
     setBook("tous");
     setColor("");
@@ -143,6 +211,26 @@ export function Configurator({
       lining: Math.floor(Math.random() * LININGS.length),
       neck: pick(NECK_IDS),
     });
+  }
+
+  /** Lien qui rouvre l'atelier sur cette composition, à garder ou à envoyer à un proche. */
+  async function copyLink() {
+    const query = new URLSearchParams({
+      sex: config.sex,
+      cut: config.cut,
+      lapel: lapel ? lapelShape(lapel) : config.lapel,
+      btn: config.btn,
+      neck: config.neck,
+      lining: String(config.lining),
+      fabricId: fabric.id,
+    });
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/atelier?${query}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setError("Le lien n'a pas pu être copié.");
+    }
   }
 
   function save(send: boolean) {
@@ -185,71 +273,81 @@ export function Configurator({
         ? "Modifications non enregistrées"
         : "";
 
-  return (
-    <div className="mx-auto flex w-full max-w-[1500px] flex-1 flex-col gap-4 p-4 lg:flex-row lg:items-start lg:gap-6 lg:p-6">
-      <nav aria-label="Étapes de la création" className="flex min-w-0 flex-col gap-2 lg:sticky lg:top-6 lg:w-60 lg:shrink-0">
-        <p className="eyebrow py-1 text-silver lg:pb-2">Votre création</p>
-        <div className="-m-1 flex gap-2 overflow-x-auto p-1 lg:flex-col lg:overflow-visible">
-          {tabs.map(([id, label], i) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tab === id}
-              onClick={() => setTab(id)}
-              className={`flex min-h-16 w-44 shrink-0 cursor-pointer items-center gap-3.5 border px-3.5 py-2.5 lg:w-auto ${
-                tab === id ? on : "border-line bg-ink text-white hover:border-edge"
-              }`}
-            >
-              <span className="text-[13px] opacity-80">0{i + 1}</span>
-              <span className="flex min-w-0 flex-col gap-0.5 text-left">
-                <span className="text-[17px] font-medium">{label}</span>
-                <span className="truncate text-sm opacity-85 lg:whitespace-normal">{tabValues[id]}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </nav>
+  const price = fabric.priceCents != null ? `Costume dès ${euros(fabric.priceCents)}` : "Prix selon le tissu";
 
-      <div className="flex min-w-0 flex-1 flex-col gap-4 md:flex-row md:items-start lg:gap-6">
-        <section
-          aria-label="Aperçu"
-          className="flex min-w-0 flex-col items-center gap-5 border border-line bg-[radial-gradient(ellipse_at_50%_30%,#3b352b_0%,#1d1a16_52%,#131210_100%)] p-4 md:sticky md:top-6 md:flex-2 lg:p-6"
-        >
-          <Figure
-            config={config}
-            fabric={fabric}
-            lapel={lapel}
-            vest={vest}
-            className="h-[42vh] min-h-64 w-auto max-w-full drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)] md:h-[min(62vh,600px)]"
-          />
-          <div className="flex flex-col items-center gap-1 text-center">
-            <p className="font-serif text-2xl leading-tight">{fabric.name}</p>
-            <p className={groupLabel}>
+  return (
+    <div className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_minmax(440px,34vw)] lg:grid-rows-[minmax(0,1fr)]">
+      <section
+        aria-label="Aperçu"
+        className="sticky top-0 z-10 flex h-[46vh] min-h-72 flex-col bg-[radial-gradient(ellipse_at_50%_38%,#fffdf8_0%,var(--color-paper)_45%,var(--color-mist)_100%)] text-ink lg:static lg:h-auto lg:min-h-0"
+      >
+        <div className="flex items-start justify-between gap-4 px-4 pt-3 lg:px-8 lg:pt-6">
+          <div className="min-w-0">
+            <p className="truncate font-serif text-xl leading-tight lg:text-3xl">{fabric.name}</p>
+            <p className="truncate text-sm text-slate lg:text-base">
               {[CUTS[config.cut].label, lapel ? `revers ${lapel.name.toLowerCase()}` : null, vest ? "trois-pièces" : null]
                 .filter(Boolean)
                 .join(", ")}
             </p>
           </div>
-          <div className="grid w-full grid-cols-3 gap-3 lg:gap-6">
+          <div className="hidden w-56 shrink-0 flex-col gap-2 xl:flex">
             {stats(config, fabric).map((s) => (
-              <div key={s.label} className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap justify-between gap-x-1 text-[13px] text-silver sm:text-sm">
-                  <span>{s.label}</span>
-                  <span>{s.value} / 5</span>
-                </div>
-                <div className="h-1.5 bg-line">
-                  <div className="h-1.5 bg-gold" style={{ width: `${s.value * 20}%` }} />
+              <div key={s.label} className="flex items-center gap-3 text-[13px] text-slate">
+                <span className="w-16">{s.label}</span>
+                <div className="h-1 flex-1 bg-rule">
+                  <div className="h-1 bg-ink" style={{ width: `${s.value * 20}%` }} />
                 </div>
               </div>
             ))}
           </div>
-        </section>
+        </div>
+        <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4">
+          <Figure
+            config={config}
+            fabric={fabric}
+            lapel={lapel}
+            vest={vest}
+            className="h-full max-h-[760px] w-auto max-w-full py-2 transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `scale(${ZOOMS[zoom]})`, transformOrigin: "50% 34%" }}
+          />
+        </div>
+        <div className="flex items-center justify-center gap-1 pb-2 lg:gap-2 lg:pb-5">
+          <Tool icon="undo" label="Annuler" onClick={undo} disabled={history.past.length === 0} />
+          <Tool icon="redo" label="Rétablir" onClick={redo} disabled={history.future.length === 0} />
+          <Tool icon="reset" label="Recommencer" onClick={() => set(initial)} />
+          <Tool icon="zoomIn" label="Agrandir" onClick={() => setZoom((z) => z + 1)} disabled={zoom === ZOOMS.length - 1} />
+          <Tool icon="zoomOut" label="Réduire" onClick={() => setZoom((z) => z - 1)} disabled={zoom === 0} />
+          <Tool icon="dice" label="Surprenez-moi" onClick={shuffle} />
+          <Tool icon={copied ? "check" : "link"} label="Copier le lien de cette composition" onClick={copyLink} />
+          <span role="status" className="w-20 text-sm text-slate">
+            {copied ? "Lien copié" : ""}
+          </span>
+        </div>
+      </section>
 
-        <div className="flex min-w-0 flex-col gap-4 md:flex-3 lg:gap-5">
-          <section className="flex flex-col gap-5 border border-line bg-ink p-4 lg:p-6">
+      <div className="flex min-w-0 flex-col border-line bg-night lg:min-h-0 lg:overflow-y-auto lg:border-l lg:[scrollbar-color:var(--color-edge)_transparent] lg:[scrollbar-width:thin]">
+        <nav aria-label="Étapes de la création" className="flex shrink-0 overflow-x-auto border-b border-line px-2 [scrollbar-width:none] lg:px-3">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={tab === id}
+              title={tabValues[id]}
+              onClick={() => setTab(id)}
+              className={`min-h-14 shrink-0 cursor-pointer border-b-2 px-3 text-sm uppercase tracking-[0.08em] ${
+                tab === id ? "border-gold text-gold" : "border-transparent text-silver hover:text-white"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex flex-1 flex-col">
+          <section className="flex flex-1 flex-col gap-5 p-4 lg:p-6">
             {tab === "perso" && (
               <>
-                <h2 className="text-3xl lg:text-[34px]">Votre personnage</h2>
+                <h2 className="text-3xl ">Votre personnage</h2>
                 <div className="flex flex-col gap-2.5">
                   <p className={groupLabel}>Silhouette</p>
                   <div className="flex flex-wrap gap-2">
@@ -307,7 +405,7 @@ export function Configurator({
 
             {tab === "coupe" && (
               <>
-                <h2 className="text-3xl lg:text-[34px]">La coupe</h2>
+                <h2 className="text-3xl ">La coupe</h2>
                 <div className="grid grid-cols-2 gap-3">
                   {CUT_IDS.map((id) => (
                     <button
@@ -327,74 +425,117 @@ export function Configurator({
 
             {tab === "tissu" && (
               <>
-                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h2 className="text-3xl lg:text-[34px]">Le tissu</h2>
-                  <p className={groupLabel} role="status">
-                    {shown.length > 1 ? `${shown.length} tissus` : shown.length === 1 ? "1 tissu" : "Aucun tissu"}
-                    {filtered ? ` sur ${fabrics.length}` : ""}
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <h2 className="text-3xl">Votre tissu</h2>
+                  <button
+                    type="button"
+                    aria-expanded={showFilters}
+                    onClick={() => setShowFilters((v) => !v)}
+                    className="min-h-11 cursor-pointer text-base text-silver underline underline-offset-4 hover:text-white"
+                  >
+                    Filtrer{activeFilters ? ` (${activeFilters})` : ""}
+                  </button>
                 </div>
-                {books.length > 1 && (
-                  <div className="flex flex-wrap gap-2" role="group" aria-label="Choisir un livre de tissus">
-                    {["tous", ...books].map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={book === id}
-                        onClick={() => setBook(id)}
-                        className={opt(book === id)}
-                      >
-                        {id === "tous" ? "Tous les livres" : id}
+                <p className={groupLabel} role="status">
+                  {shown.length} / {fabrics.length} {fabrics.length > 1 ? "tissus" : "tissu"}
+                  {filtered ? (
+                    <>
+                      {" "}
+                      <button type="button" onClick={resetFilters} className="cursor-pointer text-gold underline underline-offset-4">
+                        Tout voir
                       </button>
-                    ))}
+                    </>
+                  ) : null}
+                </p>
+                {showFilters && (
+                  <div className="flex flex-col gap-3 border border-line bg-ink p-3">
+                    {books.length > 1 && (
+                      <div className="flex flex-wrap gap-2" role="group" aria-label="Choisir un livre de tissus">
+                        {["tous", ...books].map((id) => (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-pressed={book === id}
+                            onClick={() => setBook(id)}
+                            className={opt(book === id)}
+                          >
+                            {id === "tous" ? "Tous les livres" : id}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {(
+                        [
+                          ["Couleur", "Toutes les couleurs", color, setColor, colors.map((c) => [c, c])],
+                          ["Motif", "Tous les motifs", pattern, setPattern, patterns.map((p) => [p, patternLabel(p)])],
+                          ["Gamme", "Toutes les gammes", gamme, setGamme, gammes.map((g) => [g, g])],
+                        ] as const
+                      ).map(([label, all, value, setValue, options]) => (
+                        <select
+                          key={label}
+                          aria-label={label}
+                          value={value}
+                          onChange={(e) => setValue(e.target.value)}
+                          disabled={options.length < 2 && !value}
+                          className="h-11 min-w-0 border border-edge bg-night px-3 text-base text-white disabled:opacity-50"
+                        >
+                          <option value="">{all}</option>
+                          {options.map(([id, text]) => (
+                            <option key={id} value={id}>
+                              {text}
+                            </option>
+                          ))}
+                        </select>
+                      ))}
+                    </div>
                   </div>
                 )}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {(
-                    [
-                      ["Couleur", "Toutes les couleurs", color, setColor, colors.map((c) => [c, c])],
-                      ["Motif", "Tous les motifs", pattern, setPattern, patterns.map((p) => [p, patternLabel(p)])],
-                      ["Gamme", "Toutes les gammes", gamme, setGamme, gammes.map((g) => [g, g])],
-                    ] as const
-                  ).map(([label, all, value, setValue, options]) => (
-                    <select
-                      key={label}
-                      aria-label={label}
-                      value={value}
-                      onChange={(e) => setValue(e.target.value)}
-                      disabled={options.length < 2 && !value}
-                      className="h-11 border border-edge bg-night px-3 text-base text-white disabled:opacity-50"
-                    >
-                      <option value="">{all}</option>
-                      {options.map(([id, text]) => (
-                        <option key={id} value={id}>
-                          {text}
-                        </option>
-                      ))}
-                    </select>
-                  ))}
-                </div>
                 {shown.length > 0 ? (
-                  // Le défilement est porté par l'enveloppe : dans la grille elle-même, les rangées s'écraseraient.
-                  <div className="max-h-[320px] overflow-y-auto p-1 [scrollbar-color:var(--color-edge)_transparent] [scrollbar-width:thin]">
-                  <div className="grid grid-cols-[repeat(auto-fill,minmax(58px,1fr))] gap-2.5">
-                    {shown.map((f) => (
-                      <button
-                        key={f.id}
-                        type="button"
-                        aria-label={f.name}
-                        title={f.name}
-                        aria-pressed={fabric.id === f.id}
-                        onClick={() => set({ fabricId: f.id })}
-                        className={`relative aspect-square min-h-11 overflow-hidden ${ring(fabric.id === f.id, "shadow-[0_0_0_2px_var(--color-line)]")}`}
-                        style={f.image ? { backgroundColor: f.color } : fabricSwatchStyle(f.color, f.pattern)}
-                      >
-                        {f.image && (
-                          <Image src={fabricThumb(f.image)} alt="" fill sizes="80px" loading="lazy" unoptimized className="object-cover" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+                    {shown.map((f) => {
+                      const active = fabric.id === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          aria-label={f.name}
+                          aria-pressed={active}
+                          onClick={() => set({ fabricId: f.id })}
+                          className={`group flex cursor-pointer flex-col gap-2 border p-1.5 text-left ${
+                            active ? "border-gold" : "border-transparent hover:border-edge"
+                          }`}
+                        >
+                          <span
+                            className="relative block aspect-[16/9] w-full overflow-hidden"
+                            style={f.image ? { backgroundColor: f.color } : fabricSwatchStyle(f.color, f.pattern)}
+                          >
+                            {f.image && (
+                              <Image
+                                src={f.image}
+                                alt=""
+                                fill
+                                sizes="(min-width: 1024px) 17vw, 50vw"
+                                loading="lazy"
+                                unoptimized
+                                className="object-cover transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none"
+                              />
+                            )}
+                            {active && (
+                              <span className="absolute left-2 top-2 flex size-6 items-center justify-center rounded-full bg-gold text-ink">
+                                <Icon name="check" />
+                              </span>
+                            )}
+                          </span>
+                          <span className="flex flex-col gap-0.5 px-1 pb-1">
+                            <span className="text-[15px] leading-snug text-white">{f.name}</span>
+                            <span className="text-[13px] text-silver">
+                              {f.priceCents != null ? `Dès ${euros(f.priceCents)}` : `Gamme ${f.gamme}`}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="flex flex-col items-start gap-3">
@@ -404,31 +545,16 @@ export function Configurator({
                     </button>
                   </div>
                 )}
-                <div className="flex items-center gap-4 border-t border-line pt-4">
-                  <div
-                    className="relative size-24 shrink-0 overflow-hidden border border-gold"
-                    style={fabric.image ? { backgroundColor: fabric.color } : fabricSwatchStyle(fabric.color, fabric.pattern)}
-                  >
-                    {fabric.image && <Image src={fabric.image} alt="" fill sizes="96px" className="object-cover" />}
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <p className="font-serif text-2xl leading-tight">{fabric.name}</p>
-                    <p className={groupLabel}>
-                      {[fabric.book, `gamme ${fabric.gamme}`, patternLabel(fabric.pattern).toLowerCase()].filter(Boolean).join(", ")}
-                    </p>
-                    <p className="text-[15px] text-gold">Le prix du costume dépend de ce tissu</p>
-                  </div>
-                </div>
               </>
             )}
 
             {tab === "revers" && (
               <>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                  <h2 className="text-3xl lg:text-[34px]">Le revers</h2>
+                  <h2 className="text-3xl ">Le revers</h2>
                   <p className={groupLabel}>Pour la coupe {CUTS[config.cut].short.toLowerCase()}</p>
                 </div>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {lapels
                     .filter((s) => isCompatible(s, config.cut))
                     .map((s) => (
@@ -470,7 +596,7 @@ export function Configurator({
 
             {tab === "gilet" && (
               <>
-                <h2 className="text-3xl lg:text-[34px]">Le gilet</h2>
+                <h2 className="text-3xl ">Le gilet</h2>
                 <p className={groupLabel}>
                   Avec un gilet, le costume devient un trois-pièces. Il est taillé dans le même tissu que la veste.
                 </p>
@@ -503,7 +629,7 @@ export function Configurator({
 
             {tab === "details" && (
               <>
-                <h2 className="text-3xl lg:text-[34px]">Les détails</h2>
+                <h2 className="text-3xl ">Les détails</h2>
                 <div className="flex flex-col gap-2.5">
                   <p className={groupLabel}>Boutons</p>
                   <div className="flex flex-wrap gap-2">
@@ -556,6 +682,18 @@ export function Configurator({
                     ))}
                   </div>
                 </div>
+                <label className={`flex max-w-md flex-col gap-2 ${groupLabel}`}>
+                  Nom de cette création
+                  <input
+                    type="text"
+                    maxLength={TITLE_MAX}
+                    autoComplete="off"
+                    value={title}
+                    placeholder={defaultTitle(config, fabric)}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="h-12 border border-edge bg-night px-3 text-base text-white placeholder:text-silver"
+                  />
+                </label>
                 <label className={`flex max-w-55 flex-col gap-2 ${groupLabel}`}>
                   Initiales brodées à l&apos;intérieur
                   <input
@@ -571,33 +709,16 @@ export function Configurator({
             )}
           </section>
 
-          <section aria-label="Votre costume" className="flex flex-col gap-4 border border-gold bg-ink p-4 lg:px-6 lg:py-5">
-            <div>
-              <p className="eyebrow pb-1 text-gold">Votre costume</p>
-              <p className="text-[17px] leading-normal">{summary}</p>
+          <section
+            aria-label="Votre costume"
+            className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-gold bg-ink p-4 lg:px-6"
+          >
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="line-clamp-2 min-w-0 text-[15px] leading-snug text-silver">{summary}</p>
+              <p className="shrink-0 font-serif text-xl text-white">{price}</p>
             </div>
-            <label className={`flex max-w-md flex-col gap-2 ${groupLabel}`}>
-              Nom de cette création
-              <input
-                type="text"
-                maxLength={TITLE_MAX}
-                autoComplete="off"
-                value={title}
-                placeholder={defaultTitle(config, fabric)}
-                onChange={(e) => setTitle(e.target.value)}
-                className="h-12 border border-edge bg-night px-3 text-base text-white placeholder:text-silver"
-              />
-            </label>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={shuffle} className="btn btn-ghost">
-                Surprenez-moi
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => save(false)}
-                className="btn btn-ghost"
-              >
+            <div className="flex gap-3">
+              <button type="button" disabled={pending} onClick={() => save(false)} className="btn btn-ghost flex-1">
                 Enregistrer
               </button>
               <button
@@ -605,15 +726,15 @@ export function Configurator({
                 disabled={pending}
                 onClick={() => save(true)}
                 aria-describedby="envoi-aide"
-                className="btn btn-gold"
+                className="btn btn-gold flex-2"
               >
                 Envoyer au tailleur
               </button>
             </div>
-            <p id="envoi-aide" className={groupLabel}>
+            <p id="envoi-aide" className="sr-only">
               L&apos;envoi au tailleur enregistre votre création, puis vous réservez l&apos;essayage.
             </p>
-            <p role="status" className={`min-h-6 text-[15px] ${error ? "text-white" : "text-gold"}`}>
+            <p role="status" className={`text-sm empty:hidden ${error ? "text-white" : "text-gold"}`}>
               {error ?? status}
             </p>
           </section>

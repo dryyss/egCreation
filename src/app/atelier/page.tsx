@@ -63,6 +63,7 @@ export default async function AtelierPage({
         image: true,
         family: true,
         gamme: true,
+        suitPriceCents: true,
         formal: true,
         light: true,
         bold: true,
@@ -75,7 +76,7 @@ export default async function AtelierPage({
       select: { id: true, category: true, name: true, description: true, widthCm: true, shape: true, compatible: true },
     }),
   ]);
-  const fabrics = rows.map(({ book, ...f }) => ({ ...f, book: book?.name ?? null }));
+  const fabrics = rows.map(({ book, suitPriceCents, ...f }) => ({ ...f, priceCents: suitPriceCents, book: book?.name ?? null }));
   const toStyle = ({ category: _category, compatible, ...s }: (typeof styles)[number]): AtelierStyle => ({
     ...s,
     compatible: compatible.split(",").filter(Boolean),
@@ -155,9 +156,9 @@ export default async function AtelierPage({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-night text-white">
+    <div className="flex min-h-screen flex-col bg-night text-white lg:h-screen">
       <AtelierHeader customer={customer} current="atelier" />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col lg:min-h-0">
         <h1 className="sr-only">Atelier de création</h1>
         <Configurator fabrics={fabrics} lapels={lapels} vests={vests} initial={initial} creation={creation} />
       </main>
