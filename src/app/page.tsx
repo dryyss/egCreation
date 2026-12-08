@@ -61,13 +61,13 @@ type Search = { creation?: string; modele?: string };
 
 function ReviewCards({ items }: { items: Review[] }) {
   return (
-    <ul className="grid gap-3 md:grid-cols-3">
+    <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
       {items.map((r) => (
         <li key={`${r.author}-${r.text}`}>
-          <figure className="relative flex h-full flex-col border border-rule bg-[#f7f1e8] px-5 pt-6 pb-4">
+          <figure className="relative flex h-full flex-col border border-rule bg-[#f7f1e8] px-7 pt-9 pb-6">
             <span aria-hidden="true" className="absolute -top-3 left-4 font-serif text-5xl leading-none text-[#ab8861]">“</span>
-            <blockquote className="text-[15px] leading-relaxed text-body">{r.text}</blockquote>
-            <figcaption className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-3 text-sm">
+            <blockquote className="font-serif text-[22px] leading-snug italic text-ink">{r.text}</blockquote>
+            <figcaption className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-5 text-[15px]">
               <span className="font-semibold">{r.author}</span><span className="text-slate">· {r.tag ?? r.when ?? "Avis Google"}</span>
             </figcaption>
           </figure>
@@ -157,7 +157,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <p className="max-w-[25em] text-base leading-relaxed text-[#eee6dc] sm:text-lg">
                 Depuis 40 ans, des costumes, smokings et chemises taillés pour vous, à Paris ou à domicile.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <a href="#rdv" className={`${styles.action} ${styles.gold}`}>Prendre rendez-vous</a>
                 <a href="#creations" className={`${styles.action} ${styles.outline}`}>Découvrir nos créations <span aria-hidden="true">↓</span></a>
               </div>
@@ -172,25 +172,25 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <Image src="/ambiance/02-mesure-laine-rayee.webp" alt="Les mains du tailleur mesurent une laine rayée." fill sizes="(min-width: 768px) 41vw, 100vw" className="object-cover" />
             </div>
             <div className="grid items-center gap-6 px-[6vw] py-12 lg:grid-cols-[1.55fr_1fr] lg:gap-8 lg:px-[3.6vw] lg:py-20">
-              <div className="flex flex-col items-start gap-3">
+              <div className="flex flex-col items-start gap-5">
                 <p className={styles.kicker}>La maison E-G Création</p>
                 <h2 id="maison" className={styles.heading}>
                   Un atelier au service de votre style
                 </h2>
-                <p className="max-w-[35em] leading-relaxed text-body">
+                <p className="max-w-[35em] text-lg leading-relaxed text-body">
                   Rue de Ponthieu, Eric prend vos mesures, dessine le costume avec vous et suit chaque étape de sa fabrication.
                 </p>
                 <a href="#sur-mesure" className={`${styles.action} ${styles.paper}`}>Le savoir-faire <span aria-hidden="true">→</span></a>
               </div>
-              <ul className="grid gap-3 border-rule sm:max-md:grid-cols-3 lg:gap-5 lg:border-l lg:pl-6">
+              <ul className="grid gap-6 border-rule sm:max-md:grid-cols-3 lg:gap-8 lg:border-l lg:pl-8">
                 {TRUST.map((t) => (
                   <li key={t.title} className="flex items-center gap-4">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-7 shrink-0 fill-none stroke-[#602e39]" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-10 shrink-0 fill-none stroke-[#602e39]" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d={t.icon} />
                     </svg>
                     <span className="flex flex-col">
-                      <span className="font-serif text-xl leading-tight">{t.title}</span>
-                      <span className="text-sm text-slate">{t.text}</span>
+                      <span className="font-serif text-2xl leading-tight">{t.title}</span>
+                      <span className="text-[15px] text-slate">{t.text}</span>
                     </span>
                   </li>
                 ))}
@@ -217,20 +217,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                   Quatre étapes, deux rendez-vous
                 </h2>
               </div>
-              <ol className="grid w-full grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
+              <ol className="grid w-full grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
                 {STEPS.map((s, i) => (
                   <li key={s.title} className="relative flex flex-col items-center gap-3">
                     {/* Filet qui relie les pastilles, sur une seule ligne en grand écran. */}
-                    {i > 0 && <span aria-hidden="true" className="absolute top-3 right-1/2 hidden h-px w-full bg-[#a4917d] lg:block" />}
-                    <span aria-hidden="true" className="relative flex size-6 items-center justify-center rounded-full bg-bordeaux text-sm font-medium text-white">
+                    {i > 0 && <span aria-hidden="true" className="absolute top-[18px] right-1/2 hidden h-px w-full bg-[#a4917d] lg:block" />}
+                    <span aria-hidden="true" className="relative flex size-9 items-center justify-center rounded-full bg-bordeaux text-sm font-medium text-white">
                       {i + 1}
                     </span>
-                    <h3 className="text-xl leading-tight">{s.title}</h3>
-                    <p className="max-w-55 text-[15px] leading-relaxed text-body">{s.text}</p>
+                    <h3 className="text-[26px] leading-tight">{s.title}</h3>
+                    <p className="max-w-60 text-base leading-relaxed text-body">{s.text}</p>
                   </li>
                 ))}
               </ol>
-              <p className="max-w-160 text-[15px] leading-relaxed text-slate">
+              <p className="max-w-160 text-base leading-relaxed text-slate">
                 Trente minutes pour dessiner le costume et prendre vos mesures, puis quinze minutes d'essayage. Le prix
                 dépend uniquement du tissu choisi. <Link href="/conseil" className="link">Trouver ma coupe et mes tissus en 20 questions →</Link>
               </p>
@@ -240,41 +240,41 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
         <HomeFabrics samples={fabrics} count={fabricCount} />
 
-        <section id="tarifs" aria-label="Tarifs et services" className="mx-auto grid w-[91%] max-w-360 items-start gap-x-8 py-8 lg:grid-cols-2 lg:py-12">
-          <details className="border-b border-rule">
-            <summary className="cursor-pointer py-3 font-serif text-xl">Tarifs du sur-mesure et des retouches</summary>
-            <div className="grid gap-5 pt-2 pb-5 sm:grid-cols-2">
+        <section id="tarifs" aria-label="Tarifs et services" className="mx-auto grid w-[91%] max-w-360 items-start gap-x-20 gap-y-14 py-14 lg:grid-cols-2 lg:py-24">
+          <div>
+            <h2 className={`${styles.heading} mb-6`}>Tarifs du sur-mesure et des retouches</h2>
+            <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {[
                 { title: "Sur-mesure", rows: tarifsSurMesure },
                 { title: "Retouches · pantalons", rows: tarifsRetouches[0].rows.slice(0, 6) },
               ].map(({ title, rows }) => (
                 <div key={title}>
-                  <h3 className="mb-2 text-xl">{title}</h3>
-                  <dl className="text-sm">
+                  <h3 className="mb-2 text-2xl">{title}</h3>
+                  <dl className="text-base">
                     {rows.map((t) => (
-                      <div key={t.label} className="flex justify-between gap-2 border-b border-rule py-2">
+                      <div key={t.label} className="flex justify-between gap-2 border-b border-rule py-3.5">
                         <dt>{t.label}</dt><dd className="shrink-0 font-medium">{t.price}</dd>
                       </div>
                     ))}
                   </dl>
                 </div>
               ))}
-              <p className="text-sm text-slate">Le prix varie selon le tissu. Personnalisation et ajustements d’essayage compris.</p>
-              <Link href="/retouches" className="link self-start py-2 text-sm">Tous les tarifs de retouches →</Link>
+              <p className="text-[15px] text-slate">Le prix varie selon le tissu. Personnalisation et ajustements d’essayage compris.</p>
+              <Link href="/retouches" className="link self-start py-2">Tous les tarifs de retouches →</Link>
             </div>
-          </details>
-          <details className="border-b border-rule">
-            <summary className="cursor-pointer py-3 font-serif text-xl">Chemises, chaussures et services à domicile</summary>
-            <ul className="grid gap-4 py-4 sm:grid-cols-2">
+          </div>
+          <div>
+            <h2 className={`${styles.heading} mb-6`}>Chemises, chaussures et services à domicile</h2>
+            <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {ALSO.map((a) => (
                 <li key={a.title}>
-                  <h3 className="text-xl">{a.title}</h3>
-                  <p className="mt-1 text-sm leading-relaxed text-body">{a.text}</p>
-                  <Link href={a.href} className="link inline-flex py-2 text-sm">{a.cta}</Link>
+                  <h3 className="text-2xl">{a.title}</h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-body">{a.text}</p>
+                  <Link href={a.href} className="link inline-flex py-2">{a.cta}</Link>
                 </li>
               ))}
             </ul>
-          </details>
+          </div>
         </section>
 
         {/* Avis */}
@@ -292,13 +292,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 <p className="text-[15px] text-slate">Avis publiés sur Google</p>
               )}
             </div>
-            <ReviewCards items={reviews.items.slice(0, 3)} />
-            {reviews.items.length > 3 && (
-              <details>
-                <summary className="mx-auto w-fit cursor-pointer py-2 text-sm text-body">Lire les autres avis</summary>
-                <div className="mt-3"><ReviewCards items={reviews.items.slice(3)} /></div>
-              </details>
-            )}
+            <ReviewCards items={reviews.items} />
           </div>
         </section>
 
@@ -314,7 +308,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#40151e]/25 via-[#40151e]/95 to-[#40151e]/25" />
           <div className="mx-auto flex max-w-300 flex-col items-center gap-4 px-6 py-16 text-center lg:py-28">
             <h2 className={styles.heading}>Prenez rendez-vous dès aujourd’hui</h2>
-            <p className="max-w-135 leading-relaxed text-[#f4e9df]">
+            <p className="max-w-135 text-lg leading-relaxed text-[#f4e9df]">
               Choisissez un créneau, à l'atelier ou chez vous. Eric vous rappelle pour confirmer le rendez-vous.
             </p>
             <a href="#rdv" className={`${styles.action} ${styles.gold} mt-2`}>Réserver un rendez-vous <span aria-hidden="true">→</span></a>
@@ -324,7 +318,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
           <div id="contact">
             <p className={styles.kicker}>À l’atelier ou chez vous</p>
             <h2 id="titre-rdv" className={`${styles.heading} mt-2`}>Votre rendez-vous</h2>
-            <address className="mt-4 leading-loose text-body not-italic">
+            <address className="mt-6 text-[17px] leading-loose text-body not-italic">
               {site.street}, {site.postalCode} {site.city}
               <br />
               {site.hours}

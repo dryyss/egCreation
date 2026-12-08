@@ -18,11 +18,11 @@ export function ModelsGrid() {
 
   return (
     <div>
-      <div className="mb-5 text-center">
+      <div className="mb-10 text-center">
         <p className={styles.kicker}>Nos créations</p>
         <h2 className={`${styles.heading} ${styles.sectionHead} mt-2`}>Une collection pour chaque occasion</h2>
       </div>
-      <div className="grid gap-2 sm:grid-cols-3 lg:gap-3" role="group" aria-label="Choisir une collection">
+      <div className="grid gap-3 sm:grid-cols-3 lg:gap-5" role="group" aria-label="Choisir une collection">
         {COLLECTIONS.map((f) => (
           <Fragment key={f.id}>
             <button
@@ -34,7 +34,7 @@ export function ModelsGrid() {
             >
               <Image src={f.image} alt="" fill sizes="(min-width: 640px) 30vw, 91vw" style={{ objectPosition: f.position }} />
               <span className="font-serif text-[clamp(1.45rem,2.4vw,2.35rem)] leading-tight">{f.label}</span>
-              <span className="mt-1 text-sm">{filter === f.id ? "Refermer" : "Découvrir"} <span aria-hidden="true">{filter === f.id ? "−" : "→"}</span></span>
+              <span className="mt-1.5 text-base">{filter === f.id ? "Refermer" : "Découvrir"} <span aria-hidden="true">{filter === f.id ? "−" : "→"}</span></span>
             </button>
             <div id={`catalogue-${f.id}`} hidden={filter !== f.id} className="border-t border-rule py-5 sm:order-1 sm:col-span-3">
               {filter === f.id && (

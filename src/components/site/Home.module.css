@@ -48,9 +48,9 @@
   align-items: center;
   justify-content: center;
   gap: .65rem;
-  min-height: 44px;
-  padding: .65rem 1.25rem;
-  font-size: .9rem;
+  min-height: 52px;
+  padding: .85rem 1.6rem;
+  font-size: 1rem;
   line-height: 1.2;
   font-weight: 500;
   text-align: center;
@@ -69,9 +69,9 @@
 .heroCopy { border-left: 1px solid #c8a57280; padding-left: clamp(1.2rem, 3.5vw, 3.5rem); }
 .heroTitle { margin-block: .7rem 1rem; font-size: clamp(3.1rem, 5.2vw, 5.7rem); line-height: .98; letter-spacing: -.045em; }
 .heroTitle em { color: #dfbd8c; }
-.overline { font-size: .7rem; font-weight: 650; letter-spacing: .19em; text-transform: uppercase; }
+.overline { font-size: .78rem; font-weight: 650; letter-spacing: .19em; text-transform: uppercase; }
 .kicker { composes: overline; color: #795a36; }
-.heading { font-size: clamp(1.9rem, 3.2vw, 3.25rem); line-height: 1.09; letter-spacing: -.035em; }
+.heading { font-size: clamp(2.3rem, 4vw, 4rem); line-height: 1.09; letter-spacing: -.035em; }
 .sectionHead { display: flex; align-items: center; gap: clamp(.6rem, 3vw, 3rem); justify-content: center; }
 .sectionHead::before, .sectionHead::after { content: ""; height: 1px; background: #cbbba5; flex: 1; }
 .collectionCard {
