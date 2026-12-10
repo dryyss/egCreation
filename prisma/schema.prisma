@@ -31,9 +31,9 @@ model Client {
 }
 
 model Appointment {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   startsAt    DateTime
-  durationMin Int      @default(30)
+  durationMin Int       @default(30)
   need        String // NEEDS
   place       String // PLACES
   address     String?
@@ -43,12 +43,12 @@ model Appointment {
   message     String?
   // Résumé d'une création envoyée depuis l'atelier de création du site
   creation    String?
-  status      String   @default("demande") // APPOINTMENT_STATUS
+  status      String    @default("demande") // APPOINTMENT_STATUS
   // Rappel de la veille déjà envoyé (voir /api/cron/rappels)
   reminderAt  DateTime?
   clientId    String?
-  client      Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  createdAt   DateTime @default(now())
+  client      Client?   @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now())
 
   @@index([startsAt])
 }
@@ -164,4 +164,34 @@ model Style {
   sortOrder       Int     @default(0)
   lapelOrders     Order[] @relation("lapel")
   vestOrders      Order[] @relation("vest")
+}
+
+// Modèle de la maison présenté dans les collections de l'accueil. Modifiable depuis /gestion/modeles.
+model Design {
+  id         String   @id @default(cuid())
+  slug       String   @unique
+  name       String
+  detail     String
+  // ModelCategory de src/lib/site.ts, séparées par des virgules : "hommes,ceremonie"
+  categories String
+  // Image livrée avec le site (modèles d'origine) ; remplacée par la photo envoyée depuis la gestion
+  image      String?
+  photo      Bytes?
+  photoType  String?
+  alt        String
+  online     Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  updatedAt  DateTime @updatedAt
+}
+
+// Ligne d'une grille de tarifs. Modifiable depuis /gestion/tarifs.
+model PriceItem {
+  id        String @id @default(cuid())
+  grid      String // PRICE_GRIDS : "sur-mesure" ou "retouches"
+  group     String // rubrique des retouches ("Pantalons") ; vide pour le sur-mesure
+  label     String
+  price     String // texte affiché tel quel : "dès 590 €", "15 €", "sur devis"
+  sortOrder Int    @default(0)
+
+  @@unique([grid, group, label])
 }

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useState } from "react";
-import { models, type ModelCategory } from "@/lib/site";
+import type { Model, ModelCategory } from "@/lib/site";
 import styles from "./Home.module.css";
 
 const COLLECTIONS: { id: ModelCategory; label: string; image: string; position: string }[] = [
@@ -12,7 +12,7 @@ const COLLECTIONS: { id: ModelCategory; label: string; image: string; position: 
   { id: "femmes", label: "Créations féminines", image: "/ambiance/12-veste-femme-ivoire.webp", position: "50% 32%" },
 ];
 
-export function ModelsGrid() {
+export function ModelsGrid({ models }: { models: Model[] }) {
   const [filter, setFilter] = useState<ModelCategory | null>(null);
   const shown = filter ? models.filter((m) => m.categories.includes(filter)) : [];
 

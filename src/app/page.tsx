@@ -11,7 +11,8 @@ import { getCustomer } from "@/lib/auth0";
 import { isoDay } from "@/lib/format";
 import { appBaseUrl } from "@/lib/stripe";
 import { getReviews, type Review } from "@/lib/reviews";
-import { models, site, tarifsRetouches, tarifsSurMesure } from "@/lib/site";
+import { site } from "@/lib/site";
+import { getModels, getPrices } from "@/lib/vitrine";
 
 const STEPS = [
   { title: "Échange & conseil", text: "Une coupe dessinée avec Eric pour votre occasion et votre silhouette." },
@@ -105,7 +106,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
     }
     fabrics.push(remaining.splice(best, 1)[0]);
   }
-  const reviews = await getReviews();
+  const [reviews, models, prices] = await Promise.all([getReviews(), getModels(), getPrices()]);
   const fabricCount = allFabrics.length;
 
   let creation: { id: string; summary: string } | undefined;
@@ -201,7 +202,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
         {/* Collections */}
         <section id="creations" className="mx-auto w-[91%] max-w-360 py-14 lg:py-24">
-          <div id="modeles"><ModelsGrid /></div>
+          <div id="modeles"><ModelsGrid models={models} /></div>
         </section>
 
         {/* Le sur-mesure */}
@@ -245,8 +246,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             <h2 className={`${styles.heading} mb-6`}>Tarifs du sur-mesure et des retouches</h2>
             <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {[
-                { title: "Sur-mesure", rows: tarifsSurMesure },
-                { title: "Retouches · pantalons", rows: tarifsRetouches[0].rows.slice(0, 6) },
+                { title: "Sur-mesure", rows: prices.surMesure },
+                ...prices.retouches.slice(0, 1).map((g) => ({ title: `Retouches · ${g.title.toLowerCase()}`, rows: g.rows.slice(0, 6) })),
               ].map(({ title, rows }) => (
                 <div key={title}>
                   <h3 className="mb-2 text-2xl">{title}</h3>

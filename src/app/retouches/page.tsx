@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { PageShell } from "@/components/site/PageShell";
-import { tarifsRetouches } from "@/lib/site";
+import { getPrices } from "@/lib/vitrine";
 
 export const metadata: Metadata = {
   title: "Retouches à Paris 8e : tarifs de l'atelier",
@@ -10,7 +10,8 @@ export const metadata: Metadata = {
     "Ourlets, reprises de ceinture, doublures, fermetures, robes de soirée. Un atelier de retouches complet rue de Ponthieu, avec la grille des tarifs.",
 };
 
-export default function RetouchesPage() {
+export default async function RetouchesPage() {
+  const { retouches: tarifsRetouches } = await getPrices();
   return (
     <PageShell
       eyebrow="Atelier de retouches"

@@ -149,3 +149,14 @@ export function fabricSwatchStyle(color: string, pattern: string, image?: string
     backgroundSize: p === "brocart" ? "12px 12px" : "auto",
   };
 }
+
+/** Collections de l'accueil dans lesquelles un modèle peut apparaître (ModelCategory de site.ts). */
+export const MODEL_CATEGORIES = {
+  hommes: "Costumes homme",
+  ceremonie: "Mariage et cérémonie",
+  femmes: "Créations féminines",
+} as const;
+
+/** Grilles de tarifs modifiables depuis /gestion/tarifs. */
+export const PRICE_GRIDS = { "sur-mesure": "Sur-mesure", retouches: "Retouches" } as const;
+export type PriceGrid = keyof typeof PRICE_GRIDS;

@@ -25,7 +25,7 @@ npm run dev              # http://localhost:3000
 | `/mariage`, `/retouches` | Pages métier | Public |
 | `/atelier` | Configurateur de costume | Client inscrit |
 | `/mon-espace` | Suivi des commandes et créations enregistrées du client | Client inscrit |
-| `/gestion` | Agenda, clients et mesures, commandes, retouches, tissus | Administrateur |
+| `/gestion` | Agenda, clients et mesures, commandes, retouches, tissus, modèles, tarifs | Administrateur |
 | `/api/stripe/webhook` | Crédite l'acompte après paiement | Stripe |
 
 ## Configuration
@@ -42,7 +42,10 @@ Tout est dans `.env` (voir `.env.example`).
 
 ## Où modifier quoi
 
-- Coordonnées, modèles, tarifs, avis : `src/lib/site.ts`
+- Modèles présentés sur l'accueil et grilles de tarifs : depuis `/gestion/modeles` et `/gestion/tarifs`. À la première
+  ouverture, ces pages recopient en base les valeurs d'origine de `src/lib/site.ts`, que le site affiche tant que la
+  base est vide. Les photos envoyées sont réduites dans le navigateur et stockées en base.
+- Coordonnées et avis : `src/lib/site.ts`
 - Questions du questionnaire et règles de la proposition : `src/lib/conseil.ts`
 - Couleurs et polices : `src/app/globals.css` (bloc `@theme`) et `src/app/layout.tsx`
 - Listes de statuts et les 17 mesures : `src/lib/constants.ts`
