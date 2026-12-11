@@ -41,9 +41,15 @@ export function Footer() {
       </div>
       <div className="border-t border-line">
         <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-x-10 gap-y-2 px-6 py-5 text-sm">
-          <span>
-            © {new Date().getFullYear()} {site.name}. Propulsé par{" "}
-            <a href="https://magar-developpement.fr" rel="noopener" className="text-gold hover:text-white">
+          <span className="inline-flex flex-wrap items-center gap-x-1.5">
+            © {new Date().getFullYear()} {site.name}. Propulsé par
+            <a
+              href="https://magar-developpement.fr"
+              rel="noopener"
+              className="inline-flex min-h-11 items-center gap-2 text-gold hover:text-white"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element -- logo vectoriel, rien à optimiser */}
+              <img src="/images/magar-developpement.svg" alt="" width={30} height={21} className="h-[21px] w-auto" />
               Magar Développement
             </a>
           </span>

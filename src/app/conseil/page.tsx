@@ -21,7 +21,7 @@ export default async function ConseilPage() {
     <>
       <Header />
       <main className="bg-ink text-white">
-        <div className="mx-auto max-w-[920px] px-6 py-16 lg:py-24">
+        <div className="mx-auto max-w-[1200px] px-6 py-12 lg:py-20">
           <Questionnaire fabrics={fabrics} />
         </div>
       </main>

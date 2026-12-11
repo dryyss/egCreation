@@ -181,3 +181,9 @@
 .reveal-on [data-reveal="zoom"]:not([data-shown]) img {
   transform: scale(1.14);
 }
+
+/* Questionnaire conseil : la question suivante arrive par la droite. */
+@keyframes questionIn {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
