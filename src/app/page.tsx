@@ -4,6 +4,7 @@ import { HomeHeader } from "@/components/site/HomeHeader";
 import { Footer } from "@/components/site/Footer";
 import { ModelsGrid } from "@/components/site/ModelsGrid";
 import { BookingForm } from "@/components/site/BookingForm";
+import { Reveal } from "@/components/site/Reveal";
 import { HomeFabrics } from "@/components/site/HomeFabrics";
 import styles from "@/components/site/Home.module.css";
 import { db } from "@/lib/db";
@@ -144,13 +145,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         {/* Ouverture */}
         <section id="accueil" className={styles.opening}>
           <div className={styles.backdrop} aria-hidden="true">
-            <Image src="/ambiance/01-banniere-atelier-bordeaux.webp" alt="" fill sizes="100vw" />
-          </div>
-          <div className={styles.portrait}>
-            <Image src="/images/univers/marie-costume-rouille.jpg" alt="Un marié porte son costume trois pièces rouille signé E-G Création." fill priority sizes="(max-width: 640px) 86vw, 56vw" />
+            <Image src="/ambiance/01-banniere-atelier-bordeaux.webp" alt="" fill priority sizes="100vw" quality={90} />
           </div>
           <div className={styles.heroBody}>
-            <div className={styles.heroCopy}>
+            <div className={`${styles.heroCopy} ${styles.heroIn}`}>
               <p className={`${styles.overline} text-[#dfbd8c]`}>E-G Création · Paris VIII<sup>e</sup></p>
               <h1 className={styles.heroTitle}>
                 L’élégance<br />ne s’improvise pas.<br /><em>Elle se mesure.</em>
@@ -169,11 +167,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         {/* La maison */}
         <section aria-labelledby="maison" className="border-b border-gold/40 bg-mist">
           <div className="grid md:grid-cols-[0.82fr_1.18fr]">
-            <div className="relative w-full min-w-0 max-md:aspect-[1.8] md:min-h-96">
+            <div data-reveal="zoom" className="relative w-full min-w-0 max-md:aspect-[1.5] md:min-h-[42rem]">
               <Image src="/ambiance/02-mesure-laine-rayee.webp" alt="Les mains du tailleur mesurent une laine rayée." fill sizes="(min-width: 768px) 41vw, 100vw" className="object-cover" />
             </div>
-            <div className="grid items-center gap-6 px-[6vw] py-12 lg:grid-cols-[1.55fr_1fr] lg:gap-8 lg:px-[3.6vw] lg:py-20">
-              <div className="flex flex-col items-start gap-5">
+            <div className="grid items-center gap-10 px-[6vw] py-20 lg:grid-cols-[1.55fr_1fr] lg:gap-12 lg:px-[4.5vw] lg:py-32">
+              <div data-reveal className="flex flex-col items-start gap-6">
                 <p className={styles.kicker}>La maison E-G Création</p>
                 <h2 id="maison" className={styles.heading}>
                   Un atelier au service de votre style
@@ -183,9 +181,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 </p>
                 <a href="#sur-mesure" className={`${styles.action} ${styles.paper}`}>Le savoir-faire <span aria-hidden="true">→</span></a>
               </div>
-              <ul className="grid gap-6 border-rule sm:max-md:grid-cols-3 lg:gap-8 lg:border-l lg:pl-8">
-                {TRUST.map((t) => (
-                  <li key={t.title} className="flex items-center gap-4">
+              <ul className="grid gap-8 border-rule sm:max-md:grid-cols-3 lg:gap-10 lg:border-l lg:pl-10">
+                {TRUST.map((t, i) => (
+                  <li key={t.title} data-reveal style={{ "--reveal-delay": `${0.12 * (i + 1)}s` } as React.CSSProperties} className="flex items-center gap-4">
                     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-10 shrink-0 fill-none stroke-[#602e39]" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d={t.icon} />
                     </svg>
@@ -201,18 +199,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </section>
 
         {/* Collections */}
-        <section id="creations" className="mx-auto w-[91%] max-w-360 py-14 lg:py-24">
-          <div id="modeles"><ModelsGrid models={models} /></div>
+        <section id="creations" className="mx-auto w-[91%] max-w-360 py-20 lg:py-36">
+          <div id="modeles" data-reveal><ModelsGrid models={models} /></div>
         </section>
 
         {/* Le sur-mesure */}
         <section id="sur-mesure" className="border-y border-rule bg-paper">
           <div className="grid lg:grid-cols-[0.42fr_1fr]">
-            <div className="relative min-h-52 lg:min-h-96">
+            <div data-reveal="zoom" className="relative min-h-72 lg:min-h-[44rem]">
               <Image src="/ambiance/03-rouleaux-de-drap.webp" alt="" fill sizes="(min-width: 1024px) 30vw, 100vw" className="object-cover" />
             </div>
-            <div className="flex flex-col items-center gap-8 px-[4vw] py-12 text-center lg:py-20">
-              <div className="flex flex-col gap-2">
+            <div className="flex flex-col items-center justify-center gap-12 px-[4vw] py-20 text-center lg:py-32">
+              <div data-reveal className="flex flex-col gap-3">
                 <p className={styles.kicker}>Le sur-mesure</p>
                 <h2 className={styles.heading}>
                   Quatre étapes, deux rendez-vous
@@ -220,7 +218,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               </div>
               <ol className="grid w-full grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
                 {STEPS.map((s, i) => (
-                  <li key={s.title} className="relative flex flex-col items-center gap-3">
+                  <li key={s.title} data-reveal style={{ "--reveal-delay": `${0.12 * i}s` } as React.CSSProperties} className="relative flex flex-col items-center gap-3">
                     {/* Filet qui relie les pastilles, sur une seule ligne en grand écran. */}
                     {i > 0 && <span aria-hidden="true" className="absolute top-[18px] right-1/2 hidden h-px w-full bg-[#a4917d] lg:block" />}
                     <span aria-hidden="true" className="relative flex size-9 items-center justify-center rounded-full bg-bordeaux text-sm font-medium text-white">
@@ -241,8 +239,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
         <HomeFabrics samples={fabrics} count={fabricCount} />
 
-        <section id="tarifs" aria-label="Tarifs et services" className="mx-auto grid w-[91%] max-w-360 items-start gap-x-20 gap-y-14 py-14 lg:grid-cols-2 lg:py-24">
-          <div>
+        <section id="tarifs" aria-label="Tarifs et services" className="mx-auto grid w-[91%] max-w-360 items-start gap-x-20 gap-y-16 py-20 lg:grid-cols-2 lg:py-36">
+          <div data-reveal>
             <h2 className={`${styles.heading} mb-6`}>Tarifs du sur-mesure et des retouches</h2>
             <div className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {[
@@ -264,7 +262,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <Link href="/retouches" className="link self-start py-2">Tous les tarifs de retouches →</Link>
             </div>
           </div>
-          <div>
+          <div data-reveal style={{ "--reveal-delay": "0.15s" } as React.CSSProperties}>
             <h2 className={`${styles.heading} mb-6`}>Chemises, chaussures et services à domicile</h2>
             <ul className="grid gap-x-8 gap-y-8 sm:grid-cols-2">
               {ALSO.map((a) => (
@@ -280,8 +278,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
         {/* Avis */}
         <section id="avis" className="bg-paper">
-          <div className="mx-auto flex w-[91%] max-w-360 flex-col gap-8 py-14 lg:py-24">
-            <div className="flex flex-col items-center gap-1.5 text-center">
+          <div className="mx-auto flex w-[91%] max-w-360 flex-col gap-12 py-20 lg:py-36">
+            <div data-reveal className="flex flex-col items-center gap-1.5 text-center">
               <p className={styles.kicker}>Témoignages</p>
               <h2 className={styles.heading}>Ils nous font confiance</h2>
               {reviews.live && reviews.rating ? (
@@ -293,7 +291,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
                 <p className="text-[15px] text-slate">Avis publiés sur Google</p>
               )}
             </div>
-            <ReviewCards items={reviews.items} />
+            <div data-reveal style={{ "--reveal-delay": "0.12s" } as React.CSSProperties}>
+              <ReviewCards items={reviews.items} />
+            </div>
           </div>
         </section>
 
@@ -307,7 +307,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             className="-z-20 object-cover object-[50%_56%] opacity-45 mix-blend-luminosity"
           />
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-r from-[#40151e]/25 via-[#40151e]/95 to-[#40151e]/25" />
-          <div className="mx-auto flex max-w-300 flex-col items-center gap-4 px-6 py-16 text-center lg:py-28">
+          <div data-reveal className="mx-auto flex max-w-300 flex-col items-center gap-5 px-6 py-24 text-center lg:py-40">
             <h2 className={styles.heading}>Prenez rendez-vous dès aujourd’hui</h2>
             <p className="max-w-135 text-lg leading-relaxed text-[#f4e9df]">
               Choisissez un créneau, à l'atelier ou chez vous. Eric vous rappelle pour confirmer le rendez-vous.
@@ -315,8 +315,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
             <a href="#rdv" className={`${styles.action} ${styles.gold} mt-2`}>Réserver un rendez-vous <span aria-hidden="true">→</span></a>
           </div>
         </section>
-        <section id="rdv" aria-labelledby="titre-rdv" className="mx-auto grid w-[91%] max-w-300 gap-7 py-14 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 lg:py-24">
-          <div id="contact">
+        <section id="rdv" aria-labelledby="titre-rdv" className="mx-auto grid w-[91%] max-w-300 gap-10 py-20 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:py-36">
+          <div id="contact" data-reveal>
             <p className={styles.kicker}>À l’atelier ou chez vous</p>
             <h2 id="titre-rdv" className={`${styles.heading} mt-2`}>Votre rendez-vous</h2>
             <address className="mt-6 text-[17px] leading-loose text-body not-italic">
@@ -329,7 +329,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
               <a href={`mailto:${site.email}`} className="link">{site.email}</a>
             </address>
           </div>
-          <div id="reserver">
+          <div id="reserver" data-reveal style={{ "--reveal-delay": "0.15s" } as React.CSSProperties}>
             <BookingForm
               minDay={isoDay(new Date(Date.now() + 86_400_000))}
               maxDay={isoDay(new Date(Date.now() + 90 * 86_400_000))}
@@ -340,6 +340,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         </section>
       </main>
       <Footer />
+      <Reveal />
     </>
   );
 }

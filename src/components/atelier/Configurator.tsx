@@ -12,6 +12,8 @@ import {
   BUILDS,
   BUTTONS,
   BUTTON_IDS,
+  COLLARS,
+  COLLAR_IDS,
   CUTS,
   CUT_IDS,
   LAPEL_IDS,
@@ -20,7 +22,13 @@ import {
   NECK_IDS,
   SEXES,
   SEX_IDS,
+  SHIRTS,
+  SHOES,
+  SHOE_IDS,
   SKINS,
+  TIES,
+  TROUSERS,
+  TROUSER_IDS,
   TITLE_MAX,
   cleanInitials,
   defaultTitle,
@@ -40,6 +48,8 @@ const TABS = [
   ["coupe", "Coupe"],
   ["revers", "Revers"],
   ["gilet", "Gilet"],
+  ["pantalon", "Pantalon"],
+  ["chemise", "Chemise"],
   ["details", "Détails"],
   ["perso", "Silhouette"],
 ] as const;
@@ -188,9 +198,15 @@ export function Configurator({
 
   const lapel = resolveLapel(config, lapels);
   const vest = resolveVest(config, vests);
-  const summary = summarize(config, fabric, { lapel, vest });
+  // Pantalon dépareillé : seulement s'il est dans un autre tissu encore en ligne.
+  const trouserFabric =
+    config.trouserFabricId && config.trouserFabricId !== fabric.id
+      ? (fabrics.find((f) => f.id === config.trouserFabricId) ?? null)
+      : null;
+  const summary = summarize(config, fabric, { lapel, vest, trouserFabric });
   const tabs = TABS.filter(([id]) => id !== "gilet" || vests.length > 0);
-  const Preview = tab === "perso" ? Figure : JacketPreview;
+  // Les onglets du haut du corps rapprochent la vue sur le buste.
+  const closeUp = tab === "revers" || tab === "gilet" || tab === "chemise";
 
   const tabValues: Record<Tab, string> = {
     perso: `${SEXES[config.sex]}, ${BUILDS[config.build].toLowerCase()}`,
@@ -198,6 +214,8 @@ export function Configurator({
     tissu: fabric.name,
     revers: lapel?.name ?? "",
     gilet: vest?.name ?? "Sans gilet",
+    pantalon: TROUSERS[config.trouser].label,
+    chemise: SHIRTS[config.shirt].label,
     details: BUTTONS[config.btn].label,
   };
 
@@ -213,6 +231,12 @@ export function Configurator({
       btn: pick(BUTTON_IDS),
       lining: Math.floor(Math.random() * LININGS.length),
       neck: pick(NECK_IDS),
+      trouser: pick(TROUSER_IDS),
+      pleats: Math.random() < 0.4,
+      cuffs: Math.random() < 0.3,
+      shirt: Math.floor(Math.random() * SHIRTS.length),
+      tie: Math.floor(Math.random() * TIES.length),
+      shoes: pick(SHOE_IDS),
     });
   }
 
@@ -248,6 +272,7 @@ export function Configurator({
           config: {
             ...config,
             fabricId: fabric.id,
+            trouserFabricId: trouserFabric?.id ?? null,
             lapelStyle: lapel?.id,
             lapel: lapel ? lapelShape(lapel) : config.lapel,
             vest: vest?.id ?? null,
@@ -307,14 +332,30 @@ export function Configurator({
           </div>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4">
-          <Preview
-            config={config}
-            fabric={fabric}
-            lapel={lapel}
-            vest={vest}
-            className="h-full max-h-190 w-auto max-w-full py-2 transition-transform duration-300 motion-reduce:transition-none"
-            style={{ transform: `scale(${ZOOMS[zoom] * (tab === "revers" || tab === "gilet" ? 1.3 : 1)})`, transformOrigin: "50% 28%" }}
-          />
+          {tab === "perso" ? (
+            <Figure
+              config={config}
+              fabric={fabric}
+              lapel={lapel}
+              vest={vest}
+              className="h-full max-h-190 w-auto max-w-full py-2"
+              style={{ transform: `scale(${ZOOMS[zoom]})`, transformOrigin: "50% 28%" }}
+            />
+          ) : (
+            <JacketPreview
+              full
+              config={config}
+              fabric={fabric}
+              trouserFabric={trouserFabric}
+              lapel={lapel}
+              vest={vest}
+              className="h-full w-auto max-w-full py-3 transition-transform duration-500 ease-out motion-reduce:transition-none"
+              style={{
+                transform: `scale(${ZOOMS[zoom] * (closeUp ? 1.9 : 1)})`,
+                transformOrigin: closeUp ? "50% 14%" : tab === "pantalon" ? "50% 70%" : "50% 30%",
+              }}
+            />
+          )}
         </div>
         <div id="outils-apercu" className={`${toolsOpen ? "flex" : "hidden"} absolute inset-x-0 bottom-0 z-10 flex-wrap items-center justify-center bg-paper/95 lg:relative lg:flex lg:gap-2 lg:bg-transparent lg:pb-4`}>
           <Tool icon="undo" label="Annuler" onClick={undo} disabled={history.past.length === 0} />
@@ -644,6 +685,160 @@ export function Configurator({
               </>
             )}
 
+            {tab === "pantalon" && (
+              <>
+                <h2 className="text-3xl">Le pantalon</h2>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {TROUSER_IDS.map((id) => (
+                    <button key={id} type="button" aria-pressed={config.trouser === id} onClick={() => set({ trouser: id })} className={card(config.trouser === id)}>
+                      <span className="text-lg font-medium">{TROUSERS[id].label}</span>
+                      <span className="text-sm opacity-85">{TROUSERS[id].desc}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>Taille</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[false, true].map((pleats) => (
+                      <button key={String(pleats)} type="button" aria-pressed={config.pleats === pleats} onClick={() => set({ pleats })} className={opt(config.pleats === pleats)}>
+                        {pleats ? "Avec pinces" : "Sans pinces"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>Bas du pantalon</p>
+                  <div className="flex flex-wrap gap-2">
+                    {[false, true].map((cuffs) => (
+                      <button key={String(cuffs)} type="button" aria-pressed={config.cuffs === cuffs} onClick={() => set({ cuffs })} className={opt(config.cuffs === cuffs)}>
+                        {cuffs ? "Avec revers" : "Ourlet simple"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>
+                    Tissu du pantalon : <span className="text-ink">{trouserFabric ? trouserFabric.name : "le même que la veste"}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" aria-pressed={!trouserFabric} onClick={() => set({ trouserFabricId: null })} className={opt(!trouserFabric)}>
+                      Même tissu
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={Boolean(trouserFabric)}
+                      onClick={() => set({ trouserFabricId: trouserFabric?.id ?? fabrics.find((f) => f.id !== fabric.id)?.id ?? null })}
+                      className={opt(Boolean(trouserFabric))}
+                    >
+                      Dépareillé
+                    </button>
+                  </div>
+                  {trouserFabric && (
+                    <div className="grid max-h-64 grid-cols-6 gap-2 overflow-y-auto border border-rule bg-paper p-2 sm:grid-cols-8" role="group" aria-label="Tissu du pantalon">
+                      {fabrics
+                        .filter((f) => f.id !== fabric.id)
+                        .map((f) => (
+                          <button
+                            key={f.id}
+                            type="button"
+                            aria-label={f.name}
+                            title={f.name}
+                            aria-pressed={trouserFabric.id === f.id}
+                            onClick={() => set({ trouserFabricId: f.id })}
+                            className={`aspect-square ${ring(trouserFabric.id === f.id, "shadow-[0_0_0_1px_var(--color-rule)]")}`}
+                            style={f.image ? { backgroundImage: `url(${f.image})`, backgroundSize: "cover", backgroundColor: f.color } : fabricSwatchStyle(f.color, f.pattern)}
+                          />
+                        ))}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>Souliers</p>
+                  <div className="flex flex-wrap gap-2">
+                    {SHOE_IDS.map((id) => (
+                      <button key={id} type="button" aria-pressed={config.shoes === id} onClick={() => set({ shoes: id })} className={`${opt(config.shoes === id)} flex items-center gap-2.5`}>
+                        <span aria-hidden="true" className="size-4 rounded-full" style={{ backgroundColor: SHOES[id].color }} />
+                        {SHOES[id].label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {tab === "chemise" && (
+              <>
+                <h2 className="text-3xl">La chemise</h2>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>
+                    Couleur : <span className="text-ink">{SHIRTS[config.shirt].label.toLowerCase()}</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    {SHIRTS.map((c, i) => (
+                      <button
+                        key={c.label}
+                        type="button"
+                        aria-label={`Chemise ${c.label.toLowerCase()}`}
+                        title={c.label}
+                        aria-pressed={config.shirt === i}
+                        onClick={() => set({ shirt: i })}
+                        className={dot(config.shirt === i)}
+                        style={
+                          c.stripe
+                            ? { background: `repeating-linear-gradient(90deg, ${c.stripe} 0 1.5px, ${c.color} 1.5px 6px)` }
+                            : { backgroundColor: c.color }
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>Col</p>
+                  <div className="flex flex-wrap gap-2">
+                    {COLLAR_IDS.map((id) => (
+                      <button key={id} type="button" aria-pressed={config.collar === id} onClick={() => set({ collar: id })} className={opt(config.collar === id)}>
+                        {COLLARS[id]}
+                      </button>
+                    ))}
+                  </div>
+                  {config.collar === "casse" && config.neck !== "noeud" && (
+                    <p className={groupLabel}>Le col cassé se porte d&apos;ordinaire avec un nœud papillon.</p>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2.5">
+                  <p className={groupLabel}>Au col</p>
+                  <div className="flex flex-wrap gap-2">
+                    {NECK_IDS.map((id) => (
+                      <button key={id} type="button" aria-pressed={config.neck === id} onClick={() => set({ neck: id })} className={opt(config.neck === id)}>
+                        {NECKS[id]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {config.neck !== "ouvert" && (
+                  <div className="flex flex-col gap-2.5">
+                    <p className={groupLabel}>
+                      {config.neck === "noeud" ? "Nœud" : "Cravate"} : <span className="text-ink">{TIES[config.tie].label.toLowerCase()}</span>
+                    </p>
+                    <div className="flex flex-wrap gap-2.5">
+                      {TIES.map((t, i) => (
+                        <button
+                          key={t.label}
+                          type="button"
+                          aria-label={`${config.neck === "noeud" ? "Nœud" : "Cravate"} ${t.label.toLowerCase()}`}
+                          title={t.label}
+                          aria-pressed={config.tie === i}
+                          onClick={() => set({ tie: i })}
+                          className={dot(config.tie === i)}
+                          style={{ backgroundColor: t.color }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
             {tab === "details" && (
               <>
                 <h2 className="text-3xl ">Les détails</h2>
@@ -665,7 +860,7 @@ export function Configurator({
                 </div>
                 <div className="flex flex-col gap-2.5">
                   <p className={groupLabel}>
-                    Doublure, pochette et cravate :{" "}
+                    Doublure et pochette :{" "}
                     <span className="text-ink">{LININGS[config.lining].label.toLowerCase()}</span>
                   </p>
                   <div className="flex flex-wrap gap-2.5">
@@ -680,22 +875,6 @@ export function Configurator({
                         className={dot(config.lining === i)}
                         style={{ backgroundColor: l.color }}
                       />
-                    ))}
-                  </div>
-                </div>
-                <div className="flex flex-col gap-2.5">
-                  <p className={groupLabel}>Au col</p>
-                  <div className="flex flex-wrap gap-2">
-                    {NECK_IDS.map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        aria-pressed={config.neck === id}
-                        onClick={() => set({ neck: id })}
-                        className={opt(config.neck === id)}
-                      >
-                        {NECKS[id]}
-                      </button>
                     ))}
                   </div>
                 </div>

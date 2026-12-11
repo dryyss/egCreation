@@ -2,7 +2,7 @@
 
 import { useId } from "react";
 import { patternKind } from "@/lib/constants";
-import { BUTTONS, LININGS, SKINS, hasSatin, type AtelierFabric, type AtelierStyle, type Config } from "./options";
+import { BUTTONS, LININGS, SHIRTS, SKINS, TIES, hasSatin, type AtelierFabric, type AtelierStyle, type Config } from "./options";
 
 const BODY = "86,338 214,338 208,582 160,582 150,410 140,582 92,582";
 const SLEEVE_L = "88,142 60,162 50,336 78,340";
@@ -88,6 +88,8 @@ export function Figure({
 
   const skin = SKINS[config.skin].color;
   const lining = LININGS[config.lining].color;
+  const tie = TIES[config.tie].color;
+  const shirt = SHIRTS[config.shirt].color;
   const scale = [0.9, 1, 1.1][config.build] * (config.sex === "femme" ? 0.92 : 1);
   const cloth = { fill: clothFill, stroke: "#000", strokeOpacity: 0.25 };
   const lapel = {
@@ -174,17 +176,17 @@ export function Figure({
         <polygon points="86,338 214,338 213,356 87,356" fill="#000" opacity="0.16" />
 
         {/* Chemise, col et cravate */}
-        <polygon points="118,128 182,128 168,250 132,250" fill="#F4F5F7" />
+        <polygon points="118,128 182,128 168,250 132,250" fill={shirt} />
         <polygon points="118,128 182,128 168,250 132,250" fill={`url(#${uid}-volume)`} opacity="0.5" />
         {config.neck === "cravate" && (
           <>
-            <polygon points="144,134 156,134 161,216 150,236 139,216" fill={lining} />
+            <polygon points="144,134 156,134 161,216 150,236 139,216" fill={tie} />
             <polygon points="150,134 156,134 161,216 150,236" fill="#000" opacity="0.18" />
-            <polygon points="143,128 157,128 155,142 145,142" fill={lining} />
+            <polygon points="143,128 157,128 155,142 145,142" fill={tie} />
             <polygon points="143,128 157,128 155,142 145,142" fill="#000" opacity="0.25" />
           </>
         )}
-        {config.neck === "noeud" && <polygon points="130,128 150,138 170,128 170,150 150,140 130,150" fill="#0B0D12" />}
+        {config.neck === "noeud" && <polygon points="130,128 150,138 170,128 170,150 150,140 130,150" fill={tie} />}
         <path d="M126 122 L150 140 L138 152 L120 130 Z M174 122 L150 140 L162 152 L180 130 Z" fill="#FFFFFF" stroke="#000" strokeOpacity="0.2" strokeWidth="0.8" />
         {vest && <Vest shape={vest.shape} fill={clothFill} button={BUTTONS[config.btn].color ?? fabric.color} />}
 

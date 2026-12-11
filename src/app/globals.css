@@ -156,3 +156,28 @@
     text-decoration-color: currentColor;
   }
 }
+
+/* Apparition au défilement (composant Reveal). Les éléments d'une même ligne peuvent se décaler avec --reveal-delay. */
+.reveal-on [data-reveal] {
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0s);
+}
+.reveal-on [data-reveal]:not([data-shown]) {
+  opacity: 0;
+  transform: translateY(2.5rem);
+}
+/* Images : un léger recul de la photo plutôt qu'un glissement. */
+.reveal-on [data-reveal="zoom"] {
+  overflow: hidden;
+}
+.reveal-on [data-reveal="zoom"] img {
+  transition: transform 1.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-on [data-reveal="zoom"]:not([data-shown]) {
+  transform: none;
+}
+.reveal-on [data-reveal="zoom"]:not([data-shown]) img {
+  transform: scale(1.14);
+}

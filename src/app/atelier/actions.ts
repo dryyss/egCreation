@@ -40,6 +40,12 @@ export async function saveCreation(input: unknown): Promise<SaveResult> {
     const s = found.find((x) => x.id === id && x.category === category);
     return s ? { ...s, compatible: s.compatible.split(",").filter(Boolean) } : null;
   };
+  // Pantalon dépareillé : seulement dans un tissu en ligne, sinon il reprend celui de la veste.
+  const trouserFabric =
+    config.trouserFabricId && config.trouserFabricId !== fabric.id
+      ? await db.fabric.findFirst({ where: { id: config.trouserFabricId, online: true }, select: { id: true, name: true } })
+      : null;
+  config.trouserFabricId = trouserFabric?.id ?? null;
   const lapel = style(config.lapelStyle, "revers");
   const vest = style(config.vest, "gilet");
   if (!lapel) delete config.lapelStyle;
@@ -50,7 +56,7 @@ export async function saveCreation(input: unknown): Promise<SaveResult> {
     email: customer.email,
     name: customer.name,
     title: parsed.data.title || defaultTitle(config, fabric),
-    summary: summarize(config, fabric, { lapel, vest }),
+    summary: summarize(config, fabric, { lapel, vest, trouserFabric }),
     config: JSON.stringify(config),
     // Une création renvoyée après modification doit repasser devant le tailleur.
     ...(send ? { sentAt: new Date(), handledAt: null } : {}),

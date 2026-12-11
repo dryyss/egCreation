@@ -126,6 +126,14 @@ export default async function AtelierPage({
     btn: "corne",
     lining: 0,
     neck: "cravate",
+    trouser: "droit",
+    pleats: false,
+    cuffs: false,
+    trouserFabricId: null,
+    shirt: 0,
+    collar: "classique",
+    tie: 0,
+    shoes: "noir",
     // Initiales du client, sauf si son nom est en réalité une adresse e-mail.
     initials: customer.name.includes("@")
       ? ""
@@ -141,6 +149,7 @@ export default async function AtelierPage({
   if (saved && savedConfig) {
     // Tissu retiré de la vente depuis : on garde la création, avec le premier tissu en ligne.
     initial = isOnline(savedConfig.fabricId) ? savedConfig : { ...savedConfig, fabricId: fabrics[0].id };
+    if (initial.trouserFabricId && !isOnline(initial.trouserFabricId)) initial = { ...initial, trouserFabricId: null };
     const fabric = fabrics.find((f) => f.id === initial.fabricId)!;
     // Titre vide = le client n'a pas nommé sa création, le titre suit la proposition par défaut.
     creation = { id: saved.id, title: saved.title === defaultTitle(initial, fabric) ? "" : saved.title };
